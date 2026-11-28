@@ -40,6 +40,7 @@ export async function signUp(
       email: newUser.email,
       tagsFollowed: newUser.tagsFollowed,
       followersAmount: newUser.followersAmount,
+      autoplayVideos: newUser.autoplayVideos ?? true,
     });
   } catch (error) {
     if (isDuplicateKeyError(error)) {

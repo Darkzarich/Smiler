@@ -87,6 +87,9 @@ const signedInStateSchema = z.object({
   email: z.string(),
   tagsFollowed: z.array(z.string()),
   followersAmount: z.number(),
+  autoplayVideos: z
+    .boolean()
+    .describe('Whether video files start muted as they scroll into view'),
 });
 
 /** Who the session belongs to, or that it belongs to nobody. */

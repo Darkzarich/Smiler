@@ -84,6 +84,7 @@ export async function signIn(
     email: foundUser.email || '',
     tagsFollowed: foundUser.tagsFollowed || [],
     followersAmount: foundUser.followersAmount,
+    autoplayVideos: foundUser.autoplayVideos ?? true,
   };
 
   sendSuccess(res, userAuth);

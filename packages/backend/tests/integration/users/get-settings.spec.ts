@@ -54,6 +54,7 @@ describe('GET /users/me/settings', () => {
       ],
       bio: 'test-bio',
       avatar: 'test-avatar',
+      autoplayVideos: true,
     });
   });
 });

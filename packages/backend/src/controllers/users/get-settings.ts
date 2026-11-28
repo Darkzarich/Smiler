@@ -24,5 +24,6 @@ export async function getSettings(
     tags: user.tagsFollowed,
     bio: user.bio,
     avatar: user.avatar,
+    autoplayVideos: user.autoplayVideos ?? true,
   });
 }

@@ -123,6 +123,7 @@ describe('POST api/auth/signin', () => {
       tagsFollowed: currentUser.tagsFollowed,
       followersAmount: currentUser.followersAmount,
       rating: currentUser.rating,
+      autoplayVideos: true,
     });
   });
 

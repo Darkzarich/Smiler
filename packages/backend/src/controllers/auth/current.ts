@@ -32,5 +32,6 @@ export async function current(
     email: user.email || '',
     tagsFollowed: user.tagsFollowed || [],
     followersAmount: user.followersAmount,
+    autoplayVideos: user.autoplayVideos ?? true,
   });
 }

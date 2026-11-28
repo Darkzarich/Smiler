@@ -75,6 +75,11 @@ export class User {
   @prop({ maxlength: USER_MAX_BIO_LENGTH, default: '' })
   public bio!: string;
 
+  /** video files start muted as they scroll into view.
+   * Absent on accounts created before the setting existed, which read it as on. */
+  @prop({ default: true })
+  public autoplayVideos!: boolean;
+
   @prop({ required: true })
   public salt!: string;
 

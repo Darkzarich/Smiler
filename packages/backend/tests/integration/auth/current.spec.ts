@@ -51,6 +51,7 @@ describe('GET api/auth/current', () => {
       tagsFollowed: currentUser.tagsFollowed,
       followersAmount: currentUser.followersAmount,
       rating: currentUser.rating,
+      autoplayVideos: true,
     });
   });
 });

@@ -15,11 +15,11 @@ export async function updateMe(
   const { userId } = req.session!;
   // Named rather than passed through, so that adding a field to the schema
   // cannot quietly make it settable here.
-  const { bio } = req.body;
+  const { bio, autoplayVideos } = req.body;
 
   const updatedUser = await UserModel.findByIdAndUpdate(
     userId,
-    { $set: { bio } },
+    { $set: { bio, ...(autoplayVideos !== undefined && { autoplayVideos }) } },
     {
       runValidators: true,
       new: true,
@@ -32,6 +32,7 @@ export async function updateMe(
     avatar: 1,
     createdAt: 1,
     followersAmount: 1,
+    autoplayVideos: 1,
   });
 
   if (!updatedUser) {
@@ -46,5 +47,6 @@ export async function updateMe(
     avatar: updatedUser.avatar,
     createdAt: updatedUser.createdAt,
     followersAmount: updatedUser.followersAmount,
+    autoplayVideos: updatedUser.autoplayVideos ?? true,
   });
 }

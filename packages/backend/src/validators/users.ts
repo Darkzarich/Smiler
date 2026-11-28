@@ -13,6 +13,10 @@ export const userUpdateBodySchema = apiSchema(
       .string({ error: ERRORS.USER_UPDATE_FIELD_INVALID })
       .max(USER_MAX_BIO_LENGTH, ERRORS.USER_BIO_MAX_LENGTH_EXCEEDED)
       .optional(),
+    autoplayVideos: z
+      .boolean({ error: ERRORS.USER_UPDATE_AUTOPLAY_INVALID })
+      .optional()
+      .describe('Whether video files start muted as they scroll into view'),
     // The avatar is not a plain field any more: it names a file this server
     // downloaded and stored, so it is set through `PUT /users/me/avatar`.
   }),
@@ -66,6 +70,7 @@ export const userUpdateResponseSchema = apiSchema(
     avatar: z.string(),
     createdAt: isoDateTime(),
     followersAmount: z.number(),
+    autoplayVideos: z.boolean(),
   }),
 );
 
@@ -76,6 +81,7 @@ export const userSettingsSchema = apiSchema(
     tags: z.array(z.string()).describe('The tags being followed'),
     bio: z.string(),
     avatar: z.string(),
+    autoplayVideos: z.boolean(),
   }),
 );
 

@@ -35,6 +35,7 @@ export const ERRORS = {
   USER_AVATAR_INVALID: 'Invalid avatar image url',
   USER_AVATAR_URL_REQUIRED: 'Avatar image url is required',
   USER_UPDATE_FIELD_INVALID: 'User update fields must be strings',
+  USER_UPDATE_AUTOPLAY_INVALID: 'Autoplay must be on or off',
   USER_BIO_MAX_LENGTH_EXCEEDED: `Bio can't be longer than ${USER_MAX_BIO_LENGTH} characters`,
 
   TARGET_IS_NOT_RATED: "It's not yet rated by the current user",
