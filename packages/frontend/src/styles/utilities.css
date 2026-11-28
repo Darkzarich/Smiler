@@ -5,6 +5,28 @@
   flex-flow: row nowrap;
 }
 
+/* The first thing Tab reaches. Offscreen until it has focus, so a keyboard
+   reader can pass the header; fixed, because a restored scroll must not leave
+   it above the viewport. */
+.u-skip-link {
+  position: fixed;
+  top: 8px;
+  left: calc(var(--page-gutter-left) + 8px);
+  z-index: 1002;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--color-card-edge);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-weight: 500;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+  }
+}
+
 .u-flex-col {
   display: flex;
   flex-flow: column nowrap;

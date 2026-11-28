@@ -25,6 +25,7 @@
           v-model:post="post"
           :can-edit="checkCanEditPost(post, userStore.user?._id)"
           :collapsible="false"
+          title-tag="h1"
           @deleted="router.push({ name: 'Home' })"
         />
       </div>

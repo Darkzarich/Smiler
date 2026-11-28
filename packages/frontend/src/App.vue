@@ -1,17 +1,19 @@
 <template>
   <div id="app">
+    <a class="u-skip-link" href="#main">Skip to content</a>
+
     <NotificationList />
 
     <HeaderElement />
 
     <div class="content">
-      <main class="content__main">
+      <main id="main" class="content__main" tabindex="-1">
         <RouterView />
       </main>
 
-      <div v-if="!isPhone" class="content__sidebar">
+      <aside v-if="!isPhone" class="content__sidebar">
         <CurrentUser />
-      </div>
+      </aside>
     </div>
 
     <FooterElement />
@@ -166,6 +168,13 @@ h6 {
     flex: 1;
     margin-right: var(--variable-widget-margin);
     padding-left: var(--post-votes-width);
+    scroll-margin-top: var(--content-top);
+
+    /* The skip link's landing: the column is not a control, and the scroll
+       says where the reader is */
+    &:focus-visible {
+      outline: none;
+    }
 
     @media (--phone-only) {
       width: 100%;

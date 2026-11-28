@@ -68,7 +68,7 @@
         <RelativeTime class="post__date" :date="post.createdAt" />
       </div>
 
-      <div class="post__title">
+      <component :is="titleTag" class="post__title">
         <RouterLink
           v-if="interactive"
           class="post__title-link"
@@ -109,7 +109,7 @@
             <IconDelete />
           </BaseIconButton>
         </div>
-      </div>
+      </component>
 
       <div v-if="post.tags?.length > 0" class="post__tags u-flex-row">
         <BaseTag
@@ -279,6 +279,8 @@ interface Props {
   /** Off for a post that isn't stored yet, like the editor preview: the chrome
    * renders but voting, routing and following have nothing to point at. */
   interactive?: boolean;
+  /** h1 on the post's own page, h2 where it is one of several. */
+  titleTag?: 'h1' | 'h2';
 }
 
 interface Emits {
@@ -290,6 +292,7 @@ const props = withDefaults(defineProps<Props>(), {
   canEdit: false,
   collapsible: true,
   interactive: true,
+  titleTag: 'h2',
 });
 
 const emit = defineEmits<Emits>();
