@@ -116,6 +116,7 @@ function createWrapper(
     email: 'tester@example.com',
     followersAmount: 0,
     tagsFollowed: [],
+    autoplayVideos: true,
   };
 
   vi.mocked(api.users.getMyTemplate).mockResolvedValue({

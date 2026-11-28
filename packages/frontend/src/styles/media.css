@@ -26,6 +26,10 @@
    tablet does not. */
 @custom-media --pointer-coarse ((hover: none) and (pointer: coarse));
 
+/* The reader asked for less motion: anything that would start on its own stays
+   still. The JS half, useMediaQuery('reduced-motion'), reads this. */
+@custom-media --reduced-motion (prefers-reduced-motion: reduce);
+
 /* A touch screen keeps :hover on whatever was tapped last, so a hover color
    would stick after the tap (a vote taken back would still look cast). Hover
    styles go inside this. */

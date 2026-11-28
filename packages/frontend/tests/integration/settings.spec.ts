@@ -24,12 +24,14 @@ test.beforeEach(async ({ Api }) => {
       tags,
       bio: '',
       avatar: '',
+      autoplayVideos: true,
     },
   });
 
   Api.routes.users.updateUserProfile.mock({
     body: {
       ok: true,
+      autoplayVideos: true,
     },
   });
 });
@@ -91,6 +93,7 @@ test('Shows empty list of authors and tags if the user is not following any', as
       tags: [],
       bio: '',
       avatar: '',
+      autoplayVideos: true,
     },
   });
 
@@ -169,6 +172,55 @@ test('Shows current bio and avatar', async ({ Api, SettingsPage }) => {
     /\/uploads\/user-id\/stored-avatar\.jpg$/,
   );
   await expect(SettingsPage.avatarInput).toHaveValue('');
+});
+
+test('Turns video autoplay off from the settings page', async ({
+  Api,
+  SettingsPage,
+  NotificationList,
+  page,
+}) => {
+  Api.routes.users.updateUserProfile.mock({
+    body: { autoplayVideos: false },
+  });
+
+  await SettingsPage.goto();
+
+  const autoplay = page.getByTestId('user-settings-autoplay');
+
+  await expect(autoplay).toHaveAttribute('aria-checked', 'true');
+
+  const update = await Api.routes.users.updateUserProfile.waitForRequest({
+    preRequestAction: autoplay.click.bind(autoplay),
+  });
+
+  expect(update.postDataJSON()).toMatchObject({ autoplayVideos: false });
+  await expect(autoplay).toHaveAttribute('aria-checked', 'false');
+  await expect(NotificationList.root).toHaveText(
+    'Videos will wait for a press.',
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem('app-autoplay-videos')),
+  ).toBe('false');
+});
+
+test('Keeps the stored choice when the server refuses the switch', async ({
+  Api,
+  SettingsPage,
+  page,
+}) => {
+  Api.routes.users.updateUserProfile.mock({
+    status: 422,
+    body: { error: { message: 'Autoplay must be on or off' } },
+  });
+
+  await SettingsPage.goto();
+
+  const autoplay = page.getByTestId('user-settings-autoplay');
+
+  await autoplay.click();
+
+  await expect(autoplay).toHaveAttribute('aria-checked', 'true');
 });
 
 test("Edits current user's bio with expected request body", async ({

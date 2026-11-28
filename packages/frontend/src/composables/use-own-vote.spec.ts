@@ -21,6 +21,7 @@ const user = {
   email: 'test@test.com',
   followersAmount: 0,
   tagsFollowed: [],
+  autoplayVideos: true,
 };
 
 interface Rated {

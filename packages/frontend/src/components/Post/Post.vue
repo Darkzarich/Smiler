@@ -175,6 +175,7 @@
               >
                 <PostVideo
                   :url="section.url"
+                  :autoplay="interactive"
                   :data-testid="`post-${post._id}-vid-${section.hash}`"
                 />
               </div>

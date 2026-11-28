@@ -7,6 +7,7 @@ export interface CurrentUser {
   rating: number;
   followersAmount: number;
   tagsFollowed: string[];
+  autoplayVideos: boolean;
 }
 
 interface NotLoggedInUser {

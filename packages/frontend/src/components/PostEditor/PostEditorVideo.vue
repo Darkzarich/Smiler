@@ -27,7 +27,7 @@
     </div>
 
     <div v-else class="post-editor-video__video">
-      <PostVideo :url="value" data-testid="video-preview" />
+      <PostVideo :url="value" data-testid="video-preview" :autoplay="false" />
     </div>
   </div>
 </template>

@@ -15,11 +15,16 @@
 
   <video
     v-else-if="source?.kind === 'file' && !hasFailed"
+    ref="file"
     class="post-video"
     controls
     playsinline
     preload="metadata"
+    :muted="isMuted"
     :src="source.src"
+    @volumechange="isMuted = file?.muted ?? isMuted"
+    @play="isPausedByReader = false"
+    @pause="handlePause"
     @error="hasFailed = true"
   >
     <track kind="captions" />
@@ -42,23 +47,93 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useIntersectionObserver } from '@vueuse/core';
+import { useMediaQuery } from '@/composables/use-media-query';
+import { useUserStore } from '@/store/user';
 import { parseVideoUrl } from '@/utils/parse-video-url';
 import IconVideo from '@icons/IconVideo.vue';
 
 interface Props {
   url: string;
+  /** Off where a video must not start on its own, like the editor preview */
+  autoplay?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  autoplay: true,
+});
+
+const { autoplayVideos } = storeToRefs(useUserStore());
 
 const source = computed(() => parseVideoUrl(props.url));
 
+const file = ref<HTMLVideoElement | null>(null);
 const hasFailed = ref(false);
+const isMuted = ref(true);
+const isPausedByReader = ref(false);
+
+const reducedMotion = useMediaQuery('reduced-motion');
+
+// Set around the pause() this component makes, so it is not taken for the
+// reader's own; the pause event lands a task later, so the flag survives it
+let isPausingItself = false;
+
+const pause = () => {
+  if (!file.value || file.value.paused) {
+    return;
+  }
+
+  isPausingItself = true;
+  file.value.pause();
+};
+
+const handlePause = () => {
+  if (!isPausingItself) {
+    isPausedByReader.value = true;
+  }
+
+  isPausingItself = false;
+};
+
+const start = () => {
+  isPausedByReader.value = false;
+
+  // A browser may still refuse to start it until the reader presses play
+  void file.value?.play().catch(() => {});
+};
+
+// Only a video almost wholly on screen starts: one clipped by a collapsed
+// post, or mostly scrolled past, keeps still until the reader acts
+useIntersectionObserver(
+  file,
+  ([entry]) => {
+    if (!entry?.isIntersecting) {
+      pause();
+
+      return;
+    }
+
+    if (
+      entry.intersectionRatio >= 0.9 &&
+      props.autoplay &&
+      autoplayVideos.value &&
+      !reducedMotion.value &&
+      !isPausedByReader.value &&
+      !file.value?.ended
+    ) {
+      start();
+    }
+  },
+  { threshold: 0.9 },
+);
 
 watch(
   () => props.url,
   () => {
     hasFailed.value = false;
+    isMuted.value = true;
+    isPausedByReader.value = false;
   },
 );
 

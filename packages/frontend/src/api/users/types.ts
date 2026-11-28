@@ -13,11 +13,14 @@ export interface GetUserProfileResponse {
   isFollowed: boolean;
 }
 
-export type UpdateUserProfileRequest = Partial<
-  Pick<GetUserProfileResponse, 'bio'>
->;
+export interface UpdateUserProfileRequest {
+  bio?: string;
+  autoplayVideos?: boolean;
+}
 
-export type UpdateUserProfileResponse = GetUserProfileResponse;
+export type UpdateUserProfileResponse = GetUserProfileResponse & {
+  autoplayVideos: boolean;
+};
 
 export interface UpdateMyAvatarRequest {
   url: string;
@@ -48,4 +51,5 @@ export interface GetCurrentUserSettings {
   authors: Pick<GetUserProfileResponse, 'login' | 'avatar' | '_id'>[];
   bio: string;
   avatar: string;
+  autoplayVideos: boolean;
 }

@@ -10,6 +10,13 @@ import createRandomAuth from '@factory/auth';
 import createRandomPost from '@factory/post';
 import createRandomSection from '@factory/section';
 
+declare global {
+  interface Window {
+    /** Set by the media fixture in the video autoplay tests */
+    videoPlayCalls: { muted: boolean }[];
+  }
+}
+
 const post1 = createRandomPost({
   rated: {
     isRated: false,
@@ -1265,6 +1272,171 @@ test.describe('Sections', () => {
       'https://www.youtube.com/embed/dQw4w9WgXcQ',
     );
     await expect(player).toHaveAttribute('title', 'YouTube video');
+  });
+
+  test('Starts a file video muted once it is on screen', async ({
+    Post,
+    PostsPage,
+    Api,
+    page,
+    context,
+  }) => {
+    await context.addInitScript(() => {
+      const calls: { muted: boolean }[] = [];
+
+      Object.defineProperty(window, 'videoPlayCalls', { value: calls });
+
+      // The fixture is a few milliseconds long and reports ended at once; the
+      // start rule only cares that it has not finished before it began
+      Object.defineProperty(HTMLMediaElement.prototype, 'ended', {
+        configurable: true,
+        get: () => false,
+      });
+
+      HTMLMediaElement.prototype.play = function play() {
+        calls.push({ muted: this.muted });
+
+        return Promise.resolve();
+      };
+    });
+
+    const section = createRandomSection(postTypes.POST_SECTION_TYPES.VIDEO);
+    const post = createRandomPost();
+
+    // The factory's own sections would merge in and add a second video
+    post.sections = [section];
+
+    Api.routes.posts.getToday.mock({
+      body: { posts: [post], hasNextPage: false },
+    });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const player = Post.getVideoSectionByHash(post._id, section.hash);
+
+    await expect(player).toHaveJSProperty('tagName', 'VIDEO');
+    await expect(player).toHaveJSProperty('muted', true);
+
+    await expect
+      .poll(() => page.evaluate(() => window.videoPlayCalls.length))
+      .toBeGreaterThan(0);
+
+    const calls = await page.evaluate(() => window.videoPlayCalls);
+
+    expect(calls.every((call) => call.muted)).toBe(true);
+  });
+
+  test('Leaves a file video in a collapsed post alone until it is expanded', async ({
+    Post,
+    PostsPage,
+    Api,
+    page,
+    context,
+  }) => {
+    await context.addInitScript(() => {
+      const calls: { muted: boolean }[] = [];
+
+      Object.defineProperty(window, 'videoPlayCalls', { value: calls });
+
+      // The fixture is a few milliseconds long and reports ended at once; the
+      // start rule only cares that it has not finished before it began
+      Object.defineProperty(HTMLMediaElement.prototype, 'ended', {
+        configurable: true,
+        get: () => false,
+      });
+
+      HTMLMediaElement.prototype.play = function play() {
+        calls.push({ muted: this.muted });
+
+        return Promise.resolve();
+      };
+    });
+
+    const text = createRandomSection(postTypes.POST_SECTION_TYPES.TEXT, {
+      content: `<p>${'Filler text. '.repeat(80)}</p>`,
+    });
+    const section = createRandomSection(postTypes.POST_SECTION_TYPES.VIDEO);
+    const post = createRandomPost();
+
+    post.sections = [text, section];
+
+    Api.routes.posts.getToday.mock({
+      body: { posts: [post], hasNextPage: false },
+    });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const toggle = page.getByTestId('collapsible-content-toggle');
+
+    await expect(toggle).toBeVisible();
+    await page.evaluate(() => {
+      // The poll below only asks whether nothing happened; give the observer
+      // the same window a video would get when it is in view
+      return new Promise((resolve) => setTimeout(resolve, 800));
+    });
+
+    expect(await page.evaluate(() => window.videoPlayCalls.length)).toBe(0);
+
+    await toggle.click();
+
+    const player = Post.getVideoSectionByHash(post._id, section.hash);
+
+    await expect(page.getByTestId('collapsible-content-body')).not.toHaveClass(
+      /collapsed/,
+    );
+    await player.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+
+    await expect
+      .poll(() => page.evaluate(() => window.videoPlayCalls.length))
+      .toBeGreaterThan(0);
+  });
+
+  test('Leaves file videos still when the reader asks for less motion', async ({
+    Post,
+    PostsPage,
+    Api,
+    page,
+    context,
+  }) => {
+    await context.addInitScript(() => {
+      const calls: { muted: boolean }[] = [];
+
+      Object.defineProperty(window, 'videoPlayCalls', { value: calls });
+
+      // The fixture is a few milliseconds long and reports ended at once; the
+      // start rule only cares that it has not finished before it began
+      Object.defineProperty(HTMLMediaElement.prototype, 'ended', {
+        configurable: true,
+        get: () => false,
+      });
+
+      HTMLMediaElement.prototype.play = function play() {
+        calls.push({ muted: this.muted });
+
+        return Promise.resolve();
+      };
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const section = createRandomSection(postTypes.POST_SECTION_TYPES.VIDEO);
+    const post = createRandomPost();
+
+    post.sections = [section];
+
+    Api.routes.posts.getToday.mock({
+      body: { posts: [post], hasNextPage: false },
+    });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const player = Post.getVideoSectionByHash(post._id, section.hash);
+
+    await player.scrollIntoViewIfNeeded();
+    await page.evaluate(
+      () => new Promise((resolve) => setTimeout(resolve, 800)),
+    );
+
+    expect(await page.evaluate(() => window.videoPlayCalls.length)).toBe(0);
   });
 
   test('Says when a video cannot be played and links to it', async ({
