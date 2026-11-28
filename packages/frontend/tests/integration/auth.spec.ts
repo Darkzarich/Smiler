@@ -325,9 +325,7 @@ test.describe('Sign Up validation', () => {
     await expect(AuthForm.signUpPasswordError).toHaveText(
       "Password can't be empty",
     );
-    await expect(AuthForm.signUpConfirmError).toHaveText(
-      "Password confirm can't be empty",
-    );
+    await expect(AuthForm.signUpConfirmError).toHaveText('Repeat the password');
     await expect(AuthForm.signUpEmail).toBeFocused();
     expect(wasSignUpSent()).toBe(false);
   });
@@ -397,11 +395,11 @@ test.describe('Sign Up validation', () => {
     );
   });
 
-  test('Errors if confirm length is not minimum 6', async ({ AuthForm }) => {
+  test('Errors if the repeated password is too short', async ({ AuthForm }) => {
     await AuthForm.signUpConfirm.fill('1234');
 
     await expect(AuthForm.signUpConfirmError).toContainText(
-      'Password confirm length must be minimum 6',
+      'That password is too short',
     );
   });
 
@@ -410,7 +408,7 @@ test.describe('Sign Up validation', () => {
     await AuthForm.signUpConfirm.clear();
 
     await expect(AuthForm.signUpConfirmError).toContainText(
-      "Password confirm can't be empty",
+      'Repeat the password',
     );
   });
 
@@ -419,7 +417,7 @@ test.describe('Sign Up validation', () => {
     await AuthForm.signUpConfirm.fill('abcdef');
 
     await expect(AuthForm.signUpConfirmError).toContainText(
-      'Password and password confirm must be equal',
+      "The passwords don't match",
     );
   });
 });

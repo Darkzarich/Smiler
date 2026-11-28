@@ -7,16 +7,35 @@
       name="viewport"
       content="width=device-width,initial-scale=1.0,viewport-fit=cover"
     />
-    <link rel="icon" href="/favicon.ico" />
     <title>Smiler</title>
+    <meta
+      name="description"
+      content="A user-generated content (UGC) social platform: post text, pictures and videos, follow authors and tags, and talk it over in the comments."
+    />
+    <!-- The page's own background, so the browser's chrome matches before the app paints -->
+    <meta
+      name="theme-color"
+      content="#f5f7fa"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#15181c"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Smiler" />
+    <meta property="og:title" content="Smiler" />
+    <meta
+      property="og:description"
+      content="A user-generated content (UGC) social platform: post text, pictures and videos, follow authors and tags, and talk it over in the comments."
+    />
+    <link rel="icon" href="/favicon.ico" />
   </head>
 
   <body>
     <noscript>
-      <strong
-        >We're sorry but express-blog-frontend doesn't work properly without
-        JavaScript enabled. Please enable it to continue.</strong
-      >
+      <strong>Smiler needs JavaScript to run.</strong>
     </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>

@@ -57,7 +57,7 @@
         ref="confirmInput"
         v-model="confirm"
         data-testid="signup-form-confirm"
-        label="Confirm password"
+        label="Repeat the password"
         type="password"
         name="confirm"
         :error="validation.confirm"
@@ -161,11 +161,11 @@ const validation = computed(() => {
 
   // confirm
   if (confirm.value.length === 0) {
-    validation.confirm = "Password confirm can't be empty";
+    validation.confirm = 'Repeat the password';
   } else if (confirm.value.length < consts.PASSWORD_MIN_LENGTH) {
-    validation.confirm = `Password confirm length must be minimum ${consts.PASSWORD_MIN_LENGTH}`;
+    validation.confirm = 'That password is too short';
   } else if (confirm.value !== password.value) {
-    validation.confirm = 'Password and password confirm must be equal';
+    validation.confirm = "The passwords don't match";
   }
 
   for (const field of Object.keys(validation) as (keyof typeof validation)[]) {
