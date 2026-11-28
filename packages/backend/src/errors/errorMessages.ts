@@ -22,7 +22,7 @@ export const ERRORS = {
   AUTH_PASSWORD_TOO_SHORT: 'Password length must be not less than 6',
   AUTH_LOGIN_WRONG_LENGTH: 'Login length must be 3-15 symbols',
   AUTH_INVALID_EMAIL: 'Email must be valid',
-  AUTH_PASSWORDS_NOT_EQUAL: 'Password and password confirm must be equal',
+  AUTH_PASSWORDS_NOT_EQUAL: "The passwords don't match",
   AUTH_CONFLICT: 'This email or login is already associated with an account',
   AUTH_EMAIL_ALREADY_EXISTS: 'This email is already registered',
   AUTH_LOGIN_ALREADY_EXISTS: 'This login is already taken',
