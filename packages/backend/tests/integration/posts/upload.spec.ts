@@ -9,7 +9,6 @@ import { ERRORS } from '@errors';
 import {
   POST_SECTIONS_MAX,
   POST_MAX_UPLOAD_IMAGE_SIZE,
-  POST_MAX_IMAGE_HEIGHT,
   POST_MAX_IMAGE_WIDTH,
   BASE_UPLOAD_FOLDER,
 } from '@constants/index';
@@ -181,7 +180,7 @@ describe('POST /posts/upload', () => {
     await cleanTestUploadDir(currentUser._id);
   });
 
-  it('Should resize original uploaded image', async () => {
+  it('Should resize original uploaded image and keep its shape', async () => {
     // Some gradient svg just to compose and make the image bigger
     const gradientSvg =
       '<svg width="1000" height="1000" version="1.1" xmlns="http://www.w3.org/2000/svg">' +
@@ -226,8 +225,9 @@ describe('POST /posts/upload', () => {
     const newImageSize = await Sharp(newFile).metadata();
 
     expect(originalFileSize).toBeGreaterThan(newFile.byteLength);
+    // A square stays a square: `cover` used to crop it to the 360x640 box
     expect(newImageSize.width).toBe(POST_MAX_IMAGE_WIDTH);
-    expect(newImageSize.height).toBe(POST_MAX_IMAGE_HEIGHT);
+    expect(newImageSize.height).toBe(POST_MAX_IMAGE_WIDTH);
 
     await cleanTestUploadDir(currentUser._id);
   });
