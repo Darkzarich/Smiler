@@ -5,7 +5,6 @@ import request from 'supertest';
 import Sharp from 'sharp';
 import {
   BASE_UPLOAD_FOLDER,
-  POST_MAX_IMAGE_HEIGHT,
   POST_MAX_IMAGE_WIDTH,
   POST_SECTIONS_MAX,
 } from '@constants/index';
@@ -227,8 +226,10 @@ describe('POST /posts/upload/url', () => {
     );
     const metadata = await Sharp(written).metadata();
 
+    // A square picture stays square, scaled to the larger stored edge: `cover`
+    // used to crop it to the 360x640 box instead.
     expect(metadata.width).toBe(POST_MAX_IMAGE_WIDTH);
-    expect(metadata.height).toBe(POST_MAX_IMAGE_HEIGHT);
+    expect(metadata.height).toBe(POST_MAX_IMAGE_WIDTH);
 
     await cleanTestUploadDir(currentUser._id);
   });

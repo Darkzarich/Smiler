@@ -10,7 +10,8 @@ export type Breakpoint =
   | 'tablet-landscape-up'
   | 'desktop-up'
   | 'big-desktop-up'
-  | 'pointer-coarse';
+  | 'pointer-coarse'
+  | 'reduced-motion';
 
 function resolveQuery(breakpoint: Breakpoint) {
   const declaration = new RegExp(

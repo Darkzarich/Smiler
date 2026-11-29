@@ -283,9 +283,7 @@ test('Uploads a picture dropped on the picture section', async ({
     'multipart/form-data; boundary=',
   );
 
-  await expect(
-    PostCreatePage.getPictureSection().getByAltText('Post attachment'),
-  ).toBeVisible();
+  await expect(PostCreatePage.getPictureSection().locator('img')).toBeVisible();
 });
 
 test('Offers dragging a picture in only where it can be done', async ({

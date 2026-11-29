@@ -30,7 +30,11 @@
       <div class="new-comment-form__title">Join the conversation</div>
 
       <p class="new-comment-form__guest-text">
-        Sign in or create an account to leave a comment.
+        {{
+          hasComments
+            ? 'Sign in or create an account to leave a comment.'
+            : 'No comments yet. Sign in to write the first.'
+        }}
       </p>
 
       <div class="new-comment-form__guest-actions">
@@ -69,9 +73,13 @@ import BaseTextEditor from '@common/BaseTextEditor.vue';
 
 interface Props {
   postId: string;
+  /** Whether the thread already has a comment above this form */
+  hasComments?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  hasComments: false,
+});
 
 interface Emits {
   'new-comment': [Comment];

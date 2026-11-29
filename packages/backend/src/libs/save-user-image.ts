@@ -15,6 +15,9 @@ interface SaveUserImageOptions {
   input: Buffer;
   width: number;
   height: number;
+  /** An avatar is a square whatever was uploaded, so it is cropped to one; a
+   * post's picture keeps its own shape instead. */
+  fit?: 'cover' | 'inside';
   /** Error to raise when the bytes turn out not to be a picture this app
    * accepts, so each entry point can phrase it for its own caller. */
   invalidImageMessage: string;
@@ -40,6 +43,7 @@ export async function saveUserImage({
   input,
   width,
   height,
+  fit = 'cover',
   invalidImageMessage,
 }: SaveUserImageOptions) {
   const image = Sharp(input, {
@@ -66,8 +70,8 @@ export async function saveUserImage({
   await mkdir(destination, { recursive: true });
 
   await image
-    .resize(width, height, { fit: 'cover', withoutEnlargement: true })
-    .jpeg({ quality: 60, progressive: true })
+    .resize(width, height, { fit, withoutEnlargement: true })
+    .jpeg({ quality: 50, progressive: true })
     .toFile(join(destination, filename));
 
   return `${BASE_UPLOAD_FOLDER}/${userId}/${filename}`;

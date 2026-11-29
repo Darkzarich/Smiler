@@ -61,8 +61,11 @@ export const POST_MAX_UPLOAD_IMAGE_SIZE = 3 * 1024 * 1024;
 export const POST_TITLE_MAX_LENGTH = 100;
 export const POST_BLOWING_RATING_THRESHOLD = 50;
 export const POST_MAX_LIMIT = 15;
-export const POST_MAX_IMAGE_HEIGHT = 640;
-export const POST_MAX_IMAGE_WIDTH = 360;
+/** The largest picture stored for a post, in either direction. A post's column
+ * is up to 1110px wide, so 720 keeps a landscape picture whole at its own
+ * scale; `inside` (not `cover`) means a picture is never cropped to fit. */
+export const POST_MAX_IMAGE_HEIGHT = 1280;
+export const POST_MAX_IMAGE_WIDTH = 720;
 
 /** A long scrolled feed asks for its votes in chunks of this many */
 export const VOTE_LOOKUP_MAX_IDS = 100;

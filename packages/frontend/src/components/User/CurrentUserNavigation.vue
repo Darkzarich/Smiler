@@ -30,7 +30,7 @@
         data-testid="logout-btn"
         @click="logout()"
       >
-        <IconExit class="current-user-navigation__item-icon" /> Logout
+        <IconExit class="current-user-navigation__item-icon" /> Sign out
       </button>
     </li>
   </ul>

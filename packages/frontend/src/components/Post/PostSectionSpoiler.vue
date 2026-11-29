@@ -22,7 +22,7 @@
           <IconEye />
           <span class="post-spoiler__badge-text">
             <span class="post-spoiler__badge-title">Spoiler</span>
-            <span class="post-spoiler__badge-hint">Click to reveal</span>
+            <span class="post-spoiler__badge-hint">{{ revealHint }}</span>
           </span>
         </span>
       </button>
@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useMediaQuery } from '@/composables/use-media-query';
 import IconEye from '@icons/IconEye.vue';
 
 interface Props {
@@ -43,6 +44,12 @@ const props = withDefaults(defineProps<Props>(), {
   isSpoiler: false,
   testId: undefined,
 });
+
+const isTouch = useMediaQuery('pointer-coarse');
+
+const revealHint = computed(() =>
+  isTouch.value ? 'Tap to reveal' : 'Click to reveal',
+);
 
 const isRevealed = ref(false);
 

@@ -6,6 +6,19 @@ type User = Omit<authTypes.CurrentUser, 'isAuth'>;
 
 interface State {
   user: User | null;
+  /** Kept for signed-out readers and for the first paint, before the session
+   * answers; the account's own value wins once it arrives */
+  autoplayVideos: boolean;
+}
+
+const AUTOPLAY_STORAGE_KEY = 'app-autoplay-videos';
+
+function readStoredAutoplay(): boolean {
+  try {
+    return localStorage.getItem(AUTOPLAY_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
 }
 
 /** The app shell and the route guards both ask for the auth state as the page
@@ -15,6 +28,7 @@ let authStateRequest: Promise<void> | null = null;
 export const useUserStore = defineStore('user', {
   state: (): State => ({
     user: null,
+    autoplayVideos: readStoredAutoplay(),
   }),
   getters: {
     userId(state) {
@@ -38,6 +52,20 @@ export const useUserStore = defineStore('user', {
   actions: {
     setUser(user: User) {
       this.user = user;
+      this.setAutoplay(user.autoplayVideos ?? true);
+    },
+    setAutoplay(value: boolean) {
+      this.autoplayVideos = value;
+
+      if (this.user) {
+        this.user.autoplayVideos = value;
+      }
+
+      try {
+        localStorage.setItem(AUTOPLAY_STORAGE_KEY, String(value));
+      } catch {
+        // A browser that refuses storage still keeps the choice for this load
+      }
     },
     clearUser() {
       this.user = null;

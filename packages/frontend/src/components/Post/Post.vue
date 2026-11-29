@@ -68,7 +68,7 @@
         <RelativeTime class="post__date" :date="post.createdAt" />
       </div>
 
-      <div class="post__title">
+      <component :is="titleTag" class="post__title">
         <RouterLink
           v-if="interactive"
           class="post__title-link"
@@ -109,7 +109,7 @@
             <IconDelete />
           </BaseIconButton>
         </div>
-      </div>
+      </component>
 
       <div v-if="post.tags?.length > 0" class="post__tags u-flex-row">
         <BaseTag
@@ -156,17 +156,27 @@
                 v-if="isPictureSection(section)"
                 class="post__section-attachment post__section-attachment--image"
               >
-                <!-- Sections stored before pictures were downloaded server side
-                     still point at a third party host, so the request must not
-                     carry a referrer and must not fire until it is on screen. -->
-                <BaseImage
-                  class="post__section-image"
-                  :src="resolveImage(section.url)"
-                  alt="Post attachment"
-                  loading="lazy"
-                  referrerpolicy="no-referrer"
-                  :data-testid="`post-${post._id}-pic-${section.hash}`"
-                />
+                <!-- The wrapper is the control: a button cannot hold another
+                     interactive element, so the image's click comes up to it. -->
+                <button
+                  type="button"
+                  class="post__section-picture"
+                  :data-testid="`post-${post._id}-pic-${section.hash}-open`"
+                  :aria-label="pictureLabel(section)"
+                  @click="openPicture(section)"
+                >
+                  <!-- Sections stored before pictures were downloaded server side
+                       still point at a third party host, so the request must not
+                       carry a referrer and must not fire until it is on screen. -->
+                  <BaseImage
+                    class="post__section-image"
+                    :src="resolveImage(section.url)"
+                    alt=""
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    :data-testid="`post-${post._id}-pic-${section.hash}`"
+                  />
+                </button>
               </div>
 
               <div
@@ -175,6 +185,7 @@
               >
                 <PostVideo
                   :url="section.url"
+                  :autoplay="interactive"
                   :data-testid="`post-${post._id}-vid-${section.hash}`"
                 />
               </div>
@@ -234,6 +245,31 @@
       @confirm="deletePost"
       @cancel="isDeleteConfirmOpen = false"
     />
+
+    <BaseModal
+      :is-open="Boolean(openedPicture)"
+      data-testid="picture-viewer"
+      @close="openedPictureHash = null"
+    >
+      <figure v-if="openedPicture" class="picture-viewer">
+        <img
+          class="picture-viewer__image"
+          :src="resolveImage(openedPicture.url)"
+          alt=""
+          referrerpolicy="no-referrer"
+        />
+      </figure>
+
+      <template #footer>
+        <BaseButton
+          size="medium"
+          data-testid="picture-viewer-close"
+          @click="openedPictureHash = null"
+        >
+          Close
+        </BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -260,6 +296,8 @@ import { useNotificationsStore } from '@/store/notifications';
 import { useUserStore } from '@/store/user';
 import { resolveImage } from '@/utils/resolve-image';
 import BaseContextMenu from '@common/BaseContextMenu.vue';
+import BaseButton from '@common/BaseButton.vue';
+import BaseModal from '@common/BaseModal.vue';
 import BaseIconButton from '@common/BaseIconButton.vue';
 import BaseImage from '@common/BaseImage.vue';
 import BaseTag from '@common/BaseTag.vue';
@@ -279,6 +317,8 @@ interface Props {
   /** Off for a post that isn't stored yet, like the editor preview: the chrome
    * renders but voting, routing and following have nothing to point at. */
   interactive?: boolean;
+  /** h1 on the post's own page, h2 where it is one of several. */
+  titleTag?: 'h1' | 'h2';
 }
 
 interface Emits {
@@ -290,6 +330,7 @@ const props = withDefaults(defineProps<Props>(), {
   canEdit: false,
   collapsible: true,
   interactive: true,
+  titleTag: 'h2',
 });
 
 const emit = defineEmits<Emits>();
@@ -535,6 +576,24 @@ async function voteAfterSignIn({ negative }: { negative: boolean }) {
 
 const isDeleteConfirmOpen = ref(false);
 
+/** The picture opened in the viewer, by section hash */
+const openedPictureHash = ref<string | null>(null);
+
+const openedPicture = computed(() => {
+  const section = post.value.sections.find(
+    (candidate) => candidate.hash === openedPictureHash.value,
+  );
+
+  return section && isPictureSection(section) ? section : undefined;
+});
+
+const pictureLabel = (section: postTypes.PostPictureSection) =>
+  `Open the picture from this post${section.isSpoiler ? ' (spoiler)' : ''}`;
+
+const openPicture = (section: postTypes.PostPictureSection) => {
+  openedPictureHash.value = section.hash;
+};
+
 const deletePost = async () => {
   isDeleteConfirmOpen.value = false;
 
@@ -742,11 +801,34 @@ const searchByTag = (tag: string) => {
     max-height: min(720px, 80svh);
   }
 
+  &__section-picture {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: zoom-in;
+  }
+
   &__section-image {
     display: block;
-    width: 100%;
+
+    /* A picture smaller than the column keeps its own size instead of being
+       stretched over it; a larger one fills the column and no further, so its
+       height follows its shape. */
+    width: auto;
+    max-width: 100%;
     max-height: min(720px, 80svh);
     object-fit: contain;
+
+    /* A phone's card runs edge to edge, so a picture narrower than the screen
+       is widened to it: a gap on each side there reads as padding, not as the
+       picture's own size. */
+    @media (--phone-only) {
+      width: 100%;
+      height: auto;
+    }
   }
 
   &__footer {
@@ -854,6 +936,23 @@ const searchByTag = (tag: string) => {
       opacity: 0.5;
       cursor: default;
     }
+  }
+}
+
+/* The picture opened from a post, as large as the dialog allows without
+   scrolling it inside the panel. */
+.picture-viewer {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+
+  &__image {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: calc(80svh - 140px);
+    border-radius: 4px;
+    object-fit: contain;
   }
 }
 </style>

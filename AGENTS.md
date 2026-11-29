@@ -282,6 +282,11 @@ How to add one:
 ## Gotchas
 
 - **Node version**: >=v26.0.0. `.nvmrc` says `v26.13.0`.
+  - The `pre-push` hook runs under whatever `node` the shell already has, which is **not**
+    necessarily `.nvmrc`'s. Under Node 24 the hook's backend Jest step dies in `globalSetup` with
+    “Node v26 or newer is required”, yet the push still completes, so a green push proves nothing
+    about the backend suite. Run `nvm use && pnpm test:prepush` yourself before pushing (the
+    migrator vitest and frontend vitest steps pass on either version, so only this one hides).
 - **pnpm version**: >=8.6.0.
 - Backend uses `module: "NodeNext"` / `moduleResolution: "nodenext"` — use proper file extensions in imports where required.
 - Backend Jest config uses `module.exports` in a `.ts` file — this is intentional. It also carries a
@@ -289,6 +294,10 @@ How to add one:
   `jest.config.ts` as ESM, which rejects both the `tsconfig.json` import and `module.exports`.
 - Frontend `tsconfig.json` has `verbatimModuleSyntax: true` — use `import type` for type-only imports.
 - `packages/backend/uploads/` is generated at runtime, gitignored.
+- **Post pictures are stored whole**, never cropped: `saveUserImage` resizes with `fit: 'inside'`
+  to `POST_MAX_IMAGE_WIDTH`/`HEIGHT` (720×1280). `cover` fills the box and discards the rest, which
+  once cut every 4:3 upload down to a 360×640 portrait at upload time — unrecoverable. Only the
+  avatar path passes `fit: 'cover'`, because an avatar is a square whatever was uploaded.
 - **Logging**: one Winston logger (`src/libs/logger.ts`) writing to stdout only — no log files. The app
   runs several cluster workers and Winston's file rotation counts bytes per process, so pointing them
   all at one file loses lines; collection and rotation belong to Docker (see the `logging:` block in

@@ -73,6 +73,59 @@ describe('PUT /users/me', () => {
     expect(user?.email).toBe(currentUser.email);
   });
 
+  it('Turns video autoplay off and returns the stored choice', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .put('/api/users/me')
+      .send({ autoplayVideos: false })
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken);
+
+    const user = await UserModel.findById(currentUser._id).lean();
+
+    expect(response.status).toBe(200);
+    expect(response.body.autoplayVideos).toBe(false);
+    expect(user?.autoplayVideos).toBe(false);
+  });
+
+  it('Keeps the bio when only the autoplay choice is sent', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    await UserModel.findByIdAndUpdate(currentUser._id, {
+      $set: { bio: 'kept' },
+    });
+
+    const response = await request(global.app)
+      .put('/api/users/me')
+      .send({ autoplayVideos: false })
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(response.status).toBe(200);
+    expect(response.body.bio).toBe('kept');
+    expect(response.body.autoplayVideos).toBe(false);
+  });
+
+  it('Rejects a non-boolean autoplay choice', async () => {
+    const { sessionCookie, csrfToken } = await signUpRequest(global.app);
+
+    const response = await request(global.app)
+      .put('/api/users/me')
+      .send({ autoplayVideos: 'yes' })
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(response.body.error.message).toBe(
+      ERRORS.USER_UPDATE_AUTOPLAY_INVALID,
+    );
+    expect(response.status).toBe(422);
+  });
+
   it('Should return status 422 and an expected message if an update field is not a string', async () => {
     const { sessionCookie, csrfToken } = await signUpRequest(global.app);
 
@@ -126,6 +179,7 @@ describe('PUT /users/me', () => {
       avatar: expect.any(String),
       followersAmount: expect.any(Number),
       createdAt: expect.any(String),
+      autoplayVideos: true,
     });
     expect(response.body).not.toHaveProperty('password');
     expect(response.body).not.toHaveProperty('email');

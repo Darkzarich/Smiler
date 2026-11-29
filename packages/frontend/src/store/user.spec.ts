@@ -12,11 +12,13 @@ const authenticatedUser = {
   email: 'test@test.com',
   followersAmount: 0,
   tagsFollowed: [],
+  autoplayVideos: true,
 };
 
 describe('User Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -70,5 +72,35 @@ describe('User Store', () => {
     await store.userFetchAuthState();
 
     expect(store.user).toBeNull();
+  });
+
+  it('takes the account’s autoplay choice over the stored one', async () => {
+    localStorage.setItem('app-autoplay-videos', 'true');
+    vi.spyOn(api.auth, 'getAuth').mockResolvedValue({
+      ...authenticatedUser,
+      autoplayVideos: false,
+    });
+
+    const store = useUserStore();
+
+    await store.userFetchAuthState();
+
+    expect(store.autoplayVideos).toBe(false);
+    expect(localStorage.getItem('app-autoplay-videos')).toBe('false');
+  });
+
+  it('keeps the autoplay choice in localStorage for the next load', () => {
+    const store = useUserStore();
+
+    store.setAutoplay(false);
+
+    expect(store.autoplayVideos).toBe(false);
+    expect(localStorage.getItem('app-autoplay-videos')).toBe('false');
+  });
+
+  it('starts with video autoplay on when nothing is stored', () => {
+    const store = useUserStore();
+
+    expect(store.autoplayVideos).toBe(true);
   });
 });

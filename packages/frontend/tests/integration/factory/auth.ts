@@ -34,6 +34,7 @@ export default function createRandomAuth(
         avatar: faker.image.avatar(),
         email: faker.internet.email(),
         followersAmount: faker.number.int({ min: 0, max: 100 }),
+        autoplayVideos: true,
       }
     : {
         isAuth: false,

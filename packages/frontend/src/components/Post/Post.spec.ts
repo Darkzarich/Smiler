@@ -78,6 +78,7 @@ function createWrapper(interactive: boolean, { signedIn = true } = {}) {
       email: 'voter@example.com',
       followersAmount: 0,
       tagsFollowed: [],
+      autoplayVideos: true,
     });
   }
 

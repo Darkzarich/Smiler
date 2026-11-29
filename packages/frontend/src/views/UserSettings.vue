@@ -101,6 +101,28 @@
       </div>
 
       <div class="user-settings__block">
+        <h2 class="u-section-title">Video</h2>
+
+        <label class="user-settings__autoplay" for="settings-autoplay-videos">
+          <BaseSwitch
+            id="settings-autoplay-videos"
+            :model-value="autoplayVideos"
+            data-testid="user-settings-autoplay"
+            label="Autoplay videos"
+            :disabled="autoplayRequesting"
+            @update:model-value="updateAutoplay"
+          />
+          <span class="user-settings__autoplay-text">
+            <span class="user-settings__autoplay-title">Autoplay videos</span>
+            <span class="user-settings__autoplay-hint">
+              Video files start muted as they scroll into view. The sound is a
+              press away, on the player.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <div class="user-settings__block">
         <h2 class="u-section-title">Avatar</h2>
 
         <div class="user-settings__current-avatar">
@@ -162,18 +184,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, ref, useTemplateRef } from 'vue';
+import { computed, onBeforeMount, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api';
 import { userTypes } from '@/api/users';
 import * as consts from '@/const';
 import { POST_PICTURE_ALLOWED_MIME_TYPES } from '@/const';
 import { useNotificationsStore } from '@/store/notifications';
+import { storeToRefs } from 'pinia';
 import { useUserStore } from '@/store/user';
 import { validatePictureFile } from '@/utils/validate-picture-file';
 import BaseButton from '@common/BaseButton.vue';
 import BaseIconButton from '@common/BaseIconButton.vue';
 import BaseInput from '@common/BaseInput.vue';
+import BaseSwitch from '@common/BaseSwitch.vue';
 import BaseTag from '@common/BaseTag.vue';
 import BaseTextarea from '@common/BaseTextarea.vue';
 import BaseUploadForm from '@common/BaseUploadForm.vue';
@@ -181,7 +205,8 @@ import CircularLoader from '@icons/animation/CircularLoader.vue';
 import IconClose from '@icons/IconClose.vue';
 import UserAvatar from '@components/User/UserAvatar.vue';
 
-const { unfollowTag, setAvatar } = useUserStore();
+const { unfollowTag, setAvatar, setAutoplay } = useUserStore();
+const { autoplayVideos } = storeToRefs(useUserStore());
 
 const { showInfoNotification, showErrorNotification } = useNotificationsStore();
 
@@ -245,6 +270,36 @@ const handleUnfollowTag = async (tag: string) => {
 const isFollowingAnything = computed(
   () => usersFollowed.value.length || tagsFollowed.value.length,
 );
+
+const autoplayRequesting = ref(false);
+
+// The switch moves first and is put back if the server refuses, so the press
+// never feels unresponsive
+const updateAutoplay = async (value: boolean) => {
+  const previous = autoplayVideos.value;
+
+  setAutoplay(value);
+
+  try {
+    autoplayRequesting.value = true;
+
+    const data = await api.users.updateUserProfile({
+      autoplayVideos: value,
+    });
+
+    setAutoplay(data.autoplayVideos);
+
+    showInfoNotification({
+      message: value
+        ? 'Videos will autoplay, muted.'
+        : 'Videos will wait for a press.',
+    });
+  } catch {
+    setAutoplay(previous);
+  } finally {
+    autoplayRequesting.value = false;
+  }
+};
 
 const bioEditInput = ref('');
 const bioEditRequesting = ref(false);
@@ -371,6 +426,7 @@ const fetchData = async () => {
     tagsFollowed.value = data.tags;
     bioEditInput.value = data.bio;
     currentAvatar.value = data.avatar;
+    setAutoplay(data.autoplayVideos);
   } finally {
     isFetching.value = false;
   }
@@ -417,6 +473,33 @@ onBeforeMount(() => {
 
   &__avatar-hint {
     margin-top: 8px;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+
+  &__autoplay {
+    display: flex;
+    align-items: flex-start;
+    max-width: 32rem;
+    gap: 12px;
+  }
+
+  &__autoplay .base-switch {
+    margin-top: 1px;
+  }
+
+  &__autoplay-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  &__autoplay-title {
+    font-weight: 500;
+  }
+
+  &__autoplay-hint {
     color: var(--color-text-secondary);
     font-size: 12px;
   }

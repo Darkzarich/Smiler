@@ -47,6 +47,7 @@ export async function uploadByUrl(
     input: downloaded,
     width: POST_MAX_IMAGE_WIDTH,
     height: POST_MAX_IMAGE_HEIGHT,
+    fit: 'inside',
     invalidImageMessage: ERRORS.EXTERNAL_IMAGE_NOT_AN_IMAGE,
   });
 

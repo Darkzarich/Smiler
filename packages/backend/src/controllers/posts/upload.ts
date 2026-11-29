@@ -66,7 +66,7 @@ const postMulter = multer({
     sharp(_req, _file, input) {
       const resizer = Sharp(input, { failOn: 'error' })
         .resize(POST_MAX_IMAGE_WIDTH, POST_MAX_IMAGE_HEIGHT, {
-          fit: 'cover',
+          fit: 'inside',
           withoutEnlargement: true,
         })
         .jpeg({

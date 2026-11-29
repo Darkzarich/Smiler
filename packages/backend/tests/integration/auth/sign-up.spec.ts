@@ -206,6 +206,7 @@ describe('POST api/auth/signup', () => {
       tagsFollowed: [],
       followersAmount: 0,
       rating: 0,
+      autoplayVideos: true,
     });
   });
 

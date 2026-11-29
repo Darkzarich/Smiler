@@ -25,6 +25,7 @@
           v-model:post="post"
           :can-edit="checkCanEditPost(post, userStore.user?._id)"
           :collapsible="false"
+          title-tag="h1"
           @deleted="router.push({ name: 'Home' })"
         />
       </div>
@@ -33,11 +34,16 @@
         <NewCommentForm
           v-if="!isFetchingComments"
           :post-id="post._id"
+          :has-comments="comments.length > 0"
           @new-comment="handleAddNewComment"
         />
 
+        <div v-if="isFetchingComments" class="comments__loading">
+          <CircularLoader />
+        </div>
+
         <CommentList
-          v-if="!isFetchingComments && comments.length > 0"
+          v-else-if="comments.length > 0"
           ref="commentList"
           :data="comments"
           :indent-level="1"
@@ -48,15 +54,9 @@
           @reply-created="incrementCommentCount(1)"
         />
 
-        <div
-          v-else-if="!isFetchingComments"
-          class="comments__no-comments u-widget"
-        >
+        <!-- Signed out, the guest card above already asks for the first comment -->
+        <div v-else-if="userStore.user" class="comments__no-comments u-widget">
           It’s quiet here — be the first to leave a comment!
-        </div>
-
-        <div v-else class="comments__loading">
-          <CircularLoader />
         </div>
       </div>
 
@@ -76,10 +76,10 @@
       </div>
 
       <div
-        v-if="comments.length > 0 && !hasCommentsNextPage"
+        v-if="comments.length >= commentsInitialCount && !hasCommentsNextPage"
         class="comments__no-more u-widget"
       >
-        You've read all the comments. Now it's your turn to share your thoughts!
+        That's every comment.
       </div>
     </template>
   </div>
@@ -107,6 +107,8 @@ const route = useRoute();
 const router = useRouter();
 
 const userStore = useUserStore();
+
+const commentsInitialCount = consts.COMMENTS_INITIAL_COUNT;
 
 const post = ref<postTypes.Post | null>(null);
 
