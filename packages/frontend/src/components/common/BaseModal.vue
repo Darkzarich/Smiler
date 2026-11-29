@@ -115,6 +115,10 @@ onBeforeUnmount(() => {
     position: fixed;
     top: 50%;
     left: 50%;
+
+    /* Fits the content instead of sizing to the viewport: a small dialog is
+       centred by its own height, not stretched to the whole screen */
+    width: fit-content;
     min-width: 300px;
     max-width: calc(100vw - 32px);
 

@@ -45,7 +45,7 @@
     <div v-else class="post-editor-picture__image">
       <BaseImage
         :src="resolveImage(value)"
-        alt="Post attachment"
+        alt=""
         referrerpolicy="no-referrer"
       />
     </div>
@@ -185,10 +185,18 @@ const createSectionWithAttachment = async (
     overflow: hidden;
 
     img {
-      width: 100%;
+      /* The editor shows what the post will show: a small picture at its own
+         size, never stretched over the column — except on a phone, where the
+         post itself runs edge to edge. */
+      width: auto;
+      max-width: 100%;
       height: auto;
       max-height: min(520px, 70svh);
       object-fit: contain;
+
+      @media (--phone-only) {
+        width: 100%;
+      }
     }
   }
 }
