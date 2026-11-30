@@ -32,6 +32,9 @@
         :placeholder="placeholder"
         data-testid="post-tag-input"
         :error="tagInputError"
+        :show-error="
+          isAddAttempted || pendingTag.length > consts.POST_MAX_TAG_LEN
+        "
         @keyup.enter="addTag"
         @keydown="addTagOnComma"
       />

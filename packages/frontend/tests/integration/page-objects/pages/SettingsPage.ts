@@ -12,6 +12,7 @@ export default class SettingsPage extends AbstractPage {
   readonly avatarPreview: Locator;
   readonly bioInput: Locator;
   readonly bioError: Locator;
+  readonly bioCounter: Locator;
   readonly bioSubmitBtn: Locator;
   readonly noSubscriptionsBlock: Locator;
 
@@ -30,6 +31,7 @@ export default class SettingsPage extends AbstractPage {
     this.avatarPreview = page.locator('.user-settings__current-avatar img');
     this.bioInput = page.getByTestId('user-settings-bio-input');
     this.bioError = page.getByTestId('user-settings-bio-input-error');
+    this.bioCounter = page.getByTestId('user-settings-bio-input-counter');
     this.bioSubmitBtn = page.getByTestId('user-settings-bio-submit');
 
     this.noSubscriptionsBlock = page.getByTestId(

@@ -1,5 +1,5 @@
 <template>
-  <div class="collapsible-content">
+  <div ref="rootRef" class="collapsible-content">
     <div
       ref="bodyRef"
       class="collapsible-content__body"
@@ -16,8 +16,10 @@
     />
     <button
       v-if="needsCollapsing"
+      type="button"
       class="collapsible-content__toggle"
       data-testid="collapsible-content-toggle"
+      :aria-expanded="!isCollapsed"
       @click="toggle"
     >
       {{ isCollapsed ? 'Read more' : 'Show less' }}
@@ -26,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 
 interface Props {
   maxHeight?: number;
@@ -38,6 +40,7 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
 });
 
+const rootRef = ref<HTMLElement | null>(null);
 const bodyRef = ref<HTMLElement | null>(null);
 const needsCollapsing = ref(false);
 const isCollapsed = ref(false);
@@ -65,8 +68,19 @@ function measure() {
   }
 }
 
-function toggle() {
+async function toggle() {
+  const post = rootRef.value?.closest<HTMLElement>('.post');
+  const headerBottom =
+    document.querySelector('.header')?.getBoundingClientRect().bottom ?? 0;
+  const postTop = post?.getBoundingClientRect().top ?? headerBottom;
+  const postDocumentTop = postTop + window.scrollY;
+
   isCollapsed.value = !isCollapsed.value;
+
+  if (isCollapsed.value && post && postTop < headerBottom) {
+    await nextTick();
+    window.scrollTo({ top: postDocumentTop - headerBottom });
+  }
 }
 
 watch(

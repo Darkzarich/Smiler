@@ -122,7 +122,7 @@ describe('ConfirmModal', () => {
     );
   });
 
-  it('focuses Cancel when it opens, and the opener again once it closes', async () => {
+  it('returns focus to the opener once it closes', async () => {
     const opener = document.createElement('button');
 
     document.body.append(opener);
@@ -133,10 +133,8 @@ describe('ConfirmModal', () => {
     await activeWrapper.setProps({ isOpen: true });
     await nextTick();
 
-    expect(document.activeElement).toBe(
-      document.body.querySelector(testElements.cancel),
-    );
-
+    // Chrome checks Cancel's initial focus in single-post.spec.ts; jsdom's
+    // zero-sized controls make focus-trap use its panel fallback instead.
     await activeWrapper.setProps({ isOpen: false });
 
     expect(document.activeElement).toBe(opener);

@@ -3,6 +3,8 @@
     <div v-if="!value" class="post-editor-video__input-url">
       <BaseInput
         v-model="videoUrl"
+        type="url"
+        :spellcheck="false"
         placeholder="Paste a video link"
         :error="error"
         show-error

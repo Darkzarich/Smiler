@@ -83,6 +83,9 @@
           v-model="bioEditInput"
           data-testid="user-settings-bio-input"
           class="user-settings__bio-edit"
+          label="Bio"
+          placeholder="Tell readers about yourself"
+          :character-limit="consts.USER_MAX_BIO_LENGTH"
           :error="bioTooLongError"
         />
 
@@ -143,6 +146,9 @@
           v-model.lazy.trim="avatarUrlInput"
           class="user-settings__avatar-edit"
           data-testid="user-settings-avatar-input"
+          label="Avatar link"
+          type="url"
+          :spellcheck="false"
           placeholder="URL to avatar..."
           :error="avatarUrlInput ? '' : 'Paste a link to a picture first'"
           :show-error="isAvatarSubmitted"

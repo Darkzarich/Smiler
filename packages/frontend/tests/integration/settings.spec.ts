@@ -174,6 +174,36 @@ test('Shows current bio and avatar', async ({ Api, SettingsPage }) => {
   await expect(SettingsPage.avatarInput).toHaveValue('');
 });
 
+test('Labels the bio and avatar fields and gives them browser hints', async ({
+  page,
+  SettingsPage,
+}) => {
+  await SettingsPage.goto();
+
+  const bioInput = page.getByLabel('Bio', { exact: true });
+  const avatarInput = page.getByLabel('Avatar link', { exact: true });
+
+  await expect(bioInput).toHaveAttribute(
+    'data-testid',
+    'user-settings-bio-input',
+  );
+  await expect(bioInput).toHaveAttribute(
+    'placeholder',
+    'Tell readers about yourself',
+  );
+  await expect(SettingsPage.bioCounter).toHaveText('0 / 300');
+
+  await bioInput.fill('abc');
+
+  await expect(SettingsPage.bioCounter).toHaveText('3 / 300');
+  await expect(avatarInput).toHaveAttribute(
+    'data-testid',
+    'user-settings-avatar-input',
+  );
+  await expect(avatarInput).toHaveAttribute('type', 'url');
+  await expect(avatarInput).toHaveAttribute('spellcheck', 'false');
+});
+
 test('Turns video autoplay off from the settings page', async ({
   Api,
   SettingsPage,
@@ -383,6 +413,11 @@ test('If typed more than 300 symbols in bio shows validation error and blocks su
 
   await SettingsPage.bioInput.fill(longText);
 
+  await expect(SettingsPage.bioInput).toHaveValue(longText);
   await expect(SettingsPage.bioError).toHaveText('Bio is too long');
+  await expect(SettingsPage.bioCounter).toHaveText('301 / 300');
+  await expect(SettingsPage.bioCounter).toHaveClass(
+    /base-textarea__counter--over/,
+  );
   await expect(SettingsPage.bioSubmitBtn).toBeDisabled();
 });

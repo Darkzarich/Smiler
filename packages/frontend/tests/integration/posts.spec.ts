@@ -60,6 +60,27 @@ test('Fetches posts with expected filters', async ({
   }
 });
 
+test('Names the post picture viewer', async ({ page, Api, PostsPage }) => {
+  const picture = createRandomSection(postTypes.POST_SECTION_TYPES.PICTURE);
+  const picturePost = createRandomPost({ sections: [picture] });
+
+  Api.routes.posts.getToday.mock({
+    body: { posts: [picturePost], hasNextPage: false },
+  });
+
+  await PostsPage.goto(PostsPage.urls.today);
+  await page
+    .getByTestId(`post-${picturePost._id}-pic-${picture.hash}-open`)
+    .click();
+
+  await expect(
+    page.getByRole('dialog', {
+      name: 'Picture from this post',
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
 test('Empty posts lists', async ({ Api, Post, PostsPage }) => {
   Api.routes.posts.getToday.mock({
     body: {
@@ -705,6 +726,109 @@ test.describe('Post votes', () => {
     expect(voteRequests).toEqual([]);
   });
 
+  test('Names the sign-in prompt after its visible title', async ({
+    page,
+    Api,
+    Post,
+    PostsPage,
+    AuthPrompt,
+  }) => {
+    Api.routes.auth.getAuth.mock({ body: createRandomAuth() });
+
+    await PostsPage.goto(PostsPage.urls.today);
+    await Post.upvotePostById(post1._id);
+
+    await expect(AuthPrompt.title).toHaveText('Sign in to vote');
+    await expect(
+      page.getByRole('dialog', {
+        name: 'Sign in to vote',
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
+
+  test('Keeps keyboard focus in the sign-in prompt until it closes', async ({
+    page,
+    Api,
+    Post,
+    PostsPage,
+    AuthPrompt,
+    isMobile,
+  }) => {
+    Api.routes.auth.getAuth.mock({ body: createRandomAuth() });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const opener = Post.getUpvoteBtnById(post1._id);
+
+    await opener.click();
+    await AuthPrompt.panel.waitFor({ state: 'visible' });
+
+    // A touch screen keeps its keyboard down; a pointer starts in the form
+    await expect(
+      isMobile
+        ? AuthPrompt.closeBtn
+        : AuthPrompt.panel.getByTestId('signin-form-email'),
+    ).toBeFocused();
+
+    const lastControl = AuthPrompt.panel.getByTestId('user-form-mode-toggler');
+
+    await lastControl.focus();
+    await page.keyboard.press('Tab');
+    await expect(AuthPrompt.closeBtn).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(lastControl).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(AuthPrompt.panel).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
+  test('Traps focus again when reopened during its leave transition', async ({
+    page,
+    Api,
+    Post,
+    PostsPage,
+    AuthPrompt,
+    isMobile,
+  }) => {
+    Api.routes.auth.getAuth.mock({ body: createRandomAuth() });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const opener = Post.getUpvoteBtnById(post1._id);
+
+    await opener.click();
+    await AuthPrompt.panel.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+
+    // Reopen on the next frame, while the 200ms leave transition still holds
+    // the same wrapper. The restored opener is the control receiving the click.
+    await page.evaluate(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+      (document.activeElement as HTMLElement).click();
+    });
+    await AuthPrompt.panel.waitFor({ state: 'visible' });
+
+    await expect(
+      isMobile
+        ? AuthPrompt.closeBtn
+        : AuthPrompt.panel.getByTestId('signin-form-email'),
+    ).toBeFocused();
+
+    const lastControl = AuthPrompt.panel.getByTestId('user-form-mode-toggler');
+
+    await lastControl.focus();
+    await page.keyboard.press('Tab');
+    await expect(AuthPrompt.closeBtn).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(lastControl).toBeFocused();
+  });
+
   test("Doesn't send a vote on the account's own post", async ({
     page: currentPage,
     Api,
@@ -1324,6 +1448,52 @@ test.describe('Sections', () => {
     const calls = await page.evaluate(() => window.videoPlayCalls);
 
     expect(calls.every((call) => call.muted)).toBe(true);
+  });
+
+  test('Brings a collapsed post back under the header', async ({
+    Post,
+    PostsPage,
+    Api,
+  }) => {
+    const post = createRandomPost();
+    const nextPost = createRandomPost();
+
+    post.sections = [
+      createRandomSection(postTypes.POST_SECTION_TYPES.TEXT, {
+        content: `<p>${'Filler text. '.repeat(500)}</p>`,
+      }),
+    ];
+
+    Api.routes.posts.getToday.mock({
+      body: { posts: [post, nextPost], hasNextPage: false },
+    });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const postElement = Post.getPostById(post._id);
+    const toggle = postElement.getByTestId('collapsible-content-toggle');
+
+    await toggle.click();
+    await toggle.scrollIntoViewIfNeeded();
+    await toggle.click();
+
+    await expect
+      .poll(() =>
+        postElement.evaluate((element) => {
+          const headerBottom =
+            document.querySelector('.header')?.getBoundingClientRect().bottom ??
+            0;
+
+          return Math.round(element.getBoundingClientRect().top - headerBottom);
+        }),
+      )
+      .toBe(0);
+    await expect(toggle).toHaveAttribute('type', 'button');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await toggle.click();
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('Leaves a file video in a collapsed post alone until it is expanded', async ({

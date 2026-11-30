@@ -15,21 +15,39 @@
       :name="name"
       :placeholder="placeholder"
       class="base-textarea__textarea"
+      :aria-invalid="Boolean(error && isDirty)"
+      :aria-describedby="describedBy"
       @input="setValue"
     />
 
-    <span
-      v-if="isDirty && error"
-      :data-testid="`${dataTestid}-error`"
-      class="base-textarea__error"
+    <div
+      v-if="(isDirty && error) || characterLimit !== undefined"
+      class="base-textarea__meta"
     >
-      {{ error }}
-    </span>
+      <span
+        v-if="isDirty && error"
+        :id="`${id}-error`"
+        :data-testid="`${dataTestid}-error`"
+        class="base-textarea__error"
+      >
+        {{ error }}
+      </span>
+
+      <span
+        v-if="characterLimit !== undefined"
+        :id="`${id}-counter`"
+        :data-testid="`${dataTestid}-counter`"
+        class="base-textarea__counter"
+        :class="{ 'base-textarea__counter--over': isOverLimit }"
+      >
+        {{ textAreaValue.length }} / {{ characterLimit }}
+      </span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 interface Props {
   dataTestid?: string;
@@ -38,15 +56,17 @@ interface Props {
   name?: string;
   placeholder?: string;
   error?: string;
+  characterLimit?: number;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   dataTestid: 'input',
   disabled: false,
   label: '',
   name: '',
   placeholder: 'Enter any text',
   error: '',
+  characterLimit: undefined,
 });
 
 const textAreaValue = defineModel<string>({
@@ -56,6 +76,26 @@ const textAreaValue = defineModel<string>({
 const id = crypto.randomUUID();
 
 const isDirty = ref(false);
+
+const isOverLimit = computed(
+  () =>
+    props.characterLimit !== undefined &&
+    textAreaValue.value.length > props.characterLimit,
+);
+
+const describedBy = computed(() => {
+  const ids = [];
+
+  if (props.characterLimit !== undefined) {
+    ids.push(`${id}-counter`);
+  }
+
+  if (props.error && isDirty.value) {
+    ids.push(`${id}-error`);
+  }
+
+  return ids.length ? ids.join(' ') : undefined;
+});
 
 const setValue = (event: Event) => {
   const target = event.target as HTMLInputElement;
@@ -103,10 +143,27 @@ const setValue = (event: Event) => {
     }
   }
 
-  &__error {
+  &__meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
     margin-top: 6px;
+  }
+
+  &__error {
     color: var(--color-danger-strong);
     font-size: 12px;
+  }
+
+  &__counter {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+
+    &--over {
+      color: var(--color-danger-strong);
+    }
   }
 }
 </style>

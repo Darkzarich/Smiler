@@ -99,6 +99,42 @@ test.describe('Auth state', () => {
 });
 
 test.describe('Sign In and Sign Up requests', () => {
+  test('Gives browsers and password managers the right field hints', async ({
+    PostsPage,
+    Menu,
+    AuthForm,
+  }) => {
+    await PostsPage.goto();
+    await Menu.openIfMobile();
+
+    await expect(AuthForm.signInEmail).toHaveAttribute('type', 'email');
+    await expect(AuthForm.signInEmail).toHaveAttribute(
+      'autocomplete',
+      'username',
+    );
+    await expect(AuthForm.signInPassword).toHaveAttribute(
+      'autocomplete',
+      'current-password',
+    );
+
+    await AuthForm.toggleAuthFormMode();
+
+    await expect(AuthForm.signUpEmail).toHaveAttribute('type', 'email');
+    await expect(AuthForm.signUpEmail).toHaveAttribute('autocomplete', 'email');
+    await expect(AuthForm.signUpLogin).toHaveAttribute(
+      'autocomplete',
+      'username',
+    );
+    await expect(AuthForm.signUpPassword).toHaveAttribute(
+      'autocomplete',
+      'new-password',
+    );
+    await expect(AuthForm.signUpConfirm).toHaveAttribute(
+      'autocomplete',
+      'new-password',
+    );
+  });
+
   test('Fills Sign In form and sends an expected request body', async ({
     Api,
     PostsPage,
@@ -266,8 +302,25 @@ test.describe('Sign In validation', () => {
     await expect(AuthForm.signInPasswordError).toBeHidden();
   });
 
-  test('Errors on not a valid email', async ({ AuthForm }) => {
+  test('Errors on not a valid email only after blur', async ({ AuthForm }) => {
     await AuthForm.signInEmail.fill('1234');
+
+    await expect(AuthForm.signInEmailError).toBeHidden();
+
+    await AuthForm.signInEmail.blur();
+
+    await expect(AuthForm.signInEmailError).toContainText('Email is not valid');
+  });
+
+  test("Shows the app's invalid-email error when submitted with Enter", async ({
+    AuthForm,
+  }) => {
+    await AuthForm.signInEmail.fill('1234');
+
+    await expect(AuthForm.signInEmailError).toBeHidden();
+    await expect(AuthForm.signInEmail).toHaveAttribute('type', 'email');
+
+    await AuthForm.signInEmail.press('Enter');
 
     await expect(AuthForm.signInEmailError).toContainText('Email is not valid');
   });
@@ -275,23 +328,36 @@ test.describe('Sign In validation', () => {
   test('Errors on emptied after entering email', async ({ AuthForm }) => {
     await AuthForm.signInEmail.fill('1234');
     await AuthForm.signInEmail.clear();
+    await AuthForm.signInEmail.blur();
 
     await expect(AuthForm.signInEmailError).toContainText(
       "Email can't be empty",
     );
   });
 
-  test('Errors if password length is not minimum 6', async ({ AuthForm }) => {
+  test('Allows an existing-account password under 6 characters', async ({
+    Api,
+    AuthForm,
+  }) => {
+    await AuthForm.signInEmail.fill('test@example.com');
     await AuthForm.signInPassword.fill('1234');
 
-    await expect(AuthForm.signInPasswordError).toContainText(
-      'Password length must be minimum 6',
-    );
+    await expect(AuthForm.signInPasswordError).toBeHidden();
+
+    const request = await Api.routes.auth.signIn.waitForRequest({
+      preRequestAction: AuthForm.clickSignInBtn.bind(AuthForm),
+    });
+
+    expect(request.postDataJSON()).toEqual({
+      email: 'test@example.com',
+      password: '1234',
+    });
   });
 
   test('Errors on emptied after entering password', async ({ AuthForm }) => {
     await AuthForm.signInPassword.fill('1234');
     await AuthForm.signInPassword.clear();
+    await AuthForm.signInPassword.blur();
 
     await expect(AuthForm.signInPasswordError).toContainText(
       "Password can't be empty",
@@ -347,8 +413,12 @@ test.describe('Sign Up validation', () => {
     await expect(AuthForm.signUpConfirmError).toBeHidden();
   });
 
-  test('Errors on not a valid email', async ({ AuthForm }) => {
+  test('Errors on not a valid email only after blur', async ({ AuthForm }) => {
     await AuthForm.signUpEmail.fill('1234');
+
+    await expect(AuthForm.signUpEmailError).toBeHidden();
+
+    await AuthForm.signUpEmail.blur();
 
     await expect(AuthForm.signUpEmailError).toContainText('Email is not valid');
   });
@@ -356,6 +426,7 @@ test.describe('Sign Up validation', () => {
   test('Errors on emptied after entering email', async ({ AuthForm }) => {
     await AuthForm.signUpEmail.fill('1234');
     await AuthForm.signUpEmail.clear();
+    await AuthForm.signUpEmail.blur();
 
     await expect(AuthForm.signUpEmailError).toContainText(
       "Email can't be empty",
@@ -364,6 +435,7 @@ test.describe('Sign Up validation', () => {
 
   test('Errors if login length is not minimum 3', async ({ AuthForm }) => {
     await AuthForm.signUpLogin.fill('te');
+    await AuthForm.signUpLogin.blur();
 
     await expect(AuthForm.signUpLoginError).toContainText(
       'Login length must be 3-10',
@@ -372,6 +444,7 @@ test.describe('Sign Up validation', () => {
 
   test('Errors if login length is over 10', async ({ AuthForm }) => {
     await AuthForm.signUpLogin.fill('12345678910');
+    await AuthForm.signUpLogin.blur();
 
     await expect(AuthForm.signUpLoginError).toContainText(
       'Login length must be 3-10',
@@ -380,6 +453,7 @@ test.describe('Sign Up validation', () => {
 
   test('Errors if password length is not minimum 6', async ({ AuthForm }) => {
     await AuthForm.signUpPassword.fill('1234');
+    await AuthForm.signUpPassword.blur();
 
     await expect(AuthForm.signUpPasswordError).toContainText(
       'Password length must be minimum 6',
@@ -389,6 +463,7 @@ test.describe('Sign Up validation', () => {
   test('Errors on emptied after entering password', async ({ AuthForm }) => {
     await AuthForm.signUpPassword.fill('1234');
     await AuthForm.signUpPassword.clear();
+    await AuthForm.signUpPassword.blur();
 
     await expect(AuthForm.signUpPasswordError).toContainText(
       "Password can't be empty",
@@ -397,6 +472,7 @@ test.describe('Sign Up validation', () => {
 
   test('Errors if the repeated password is too short', async ({ AuthForm }) => {
     await AuthForm.signUpConfirm.fill('1234');
+    await AuthForm.signUpConfirm.blur();
 
     await expect(AuthForm.signUpConfirmError).toContainText(
       'That password is too short',
@@ -406,6 +482,7 @@ test.describe('Sign Up validation', () => {
   test('Errors on emptied after entering confirm', async ({ AuthForm }) => {
     await AuthForm.signUpConfirm.fill('1234');
     await AuthForm.signUpConfirm.clear();
+    await AuthForm.signUpConfirm.blur();
 
     await expect(AuthForm.signUpConfirmError).toContainText(
       'Repeat the password',
@@ -415,6 +492,7 @@ test.describe('Sign Up validation', () => {
   test('Errors if password and confirm are not equal', async ({ AuthForm }) => {
     await AuthForm.signUpPassword.fill('123456');
     await AuthForm.signUpConfirm.fill('abcdef');
+    await AuthForm.signUpConfirm.blur();
 
     await expect(AuthForm.signUpConfirmError).toContainText(
       "The passwords don't match",

@@ -1,20 +1,30 @@
 <template>
   <Teleport to="body">
     <Transition name="base-modal">
-      <div v-if="isOpen" class="base-modal" :data-testid="dataTestid">
+      <div
+        v-if="isOpen"
+        ref="modal"
+        class="base-modal"
+        :data-testid="dataTestid"
+      >
         <button
           type="button"
           class="base-modal__backdrop"
           :data-testid="`${dataTestid}-backdrop`"
           aria-label="Close"
+          tabindex="-1"
           @click="handleBackdropClick"
         />
 
         <div
+          ref="panel"
           class="base-modal__panel"
           :data-testid="`${dataTestid}-panel`"
           role="dialog"
           aria-modal="true"
+          :aria-label="ariaLabel"
+          :aria-labelledby="ariaLabelledby"
+          tabindex="-1"
         >
           <header v-if="$slots.header" class="base-modal__header">
             <slot name="header" />
@@ -34,13 +44,17 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue';
+import { useFocusTrap } from '@vueuse/integrations/useFocusTrap';
+import { onBeforeUnmount, useTemplateRef, watch } from 'vue';
 
 interface Props {
   isOpen?: boolean;
   dataTestid?: string;
   closeOnBackdrop?: boolean;
   closeOnEsc?: boolean;
+  ariaLabel?: string;
+  ariaLabelledby?: string;
+  initialFocus?: () => HTMLElement | undefined;
 }
 
 interface Emits {
@@ -52,18 +66,39 @@ const props = withDefaults(defineProps<Props>(), {
   dataTestid: 'base-modal',
   closeOnBackdrop: true,
   closeOnEsc: true,
+  ariaLabel: undefined,
+  ariaLabelledby: undefined,
+  initialFocus: undefined,
 });
 
 const emit = defineEmits<Emits>();
 
+const modal = useTemplateRef<HTMLElement>('modal');
+const panel = useTemplateRef<HTMLElement>('panel');
+
+// The wrapper includes the backdrop, so its click still reaches the close
+// handler; tabindex=-1 keeps the backdrop out of the keyboard cycle.
+const { deactivate } = useFocusTrap(modal, {
+  immediate: true,
+  initialFocus: () => props.initialFocus?.(),
+  // A dialog can be informational, with no tabbable control inside it.
+  fallbackFocus: () => panel.value!,
+  // The refs are mounted before VueUse's post-flush watcher activates the trap
+  delayInitialFocus: false,
+  escapeDeactivates: () => {
+    if (props.closeOnEsc) {
+      emit('close');
+    }
+
+    // The parent owns isOpen; the watcher deactivates once it closes
+    return false;
+  },
+  // The opener is already visible during the panel's leave transition
+  delayReturnFocus: false,
+});
+
 const handleBackdropClick = () => {
   if (props.closeOnBackdrop) {
-    emit('close');
-  }
-};
-
-const handleKeydown = (event: KeyboardEvent) => {
-  if (props.closeOnEsc && event.key === 'Escape') {
     emit('close');
   }
 };
@@ -78,12 +113,11 @@ watch(
     if (isOpen) {
       previousPageOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = 'hidden';
-
-      window.addEventListener('keydown', handleKeydown);
     } else {
       document.documentElement.style.overflow = previousPageOverflow;
 
-      window.removeEventListener('keydown', handleKeydown);
+      // VueUse leaves a trap active when its target disappears
+      deactivate();
     }
   },
   { immediate: true },
@@ -91,8 +125,6 @@ watch(
 
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = previousPageOverflow;
-
-  window.removeEventListener('keydown', handleKeydown);
 });
 </script>
 

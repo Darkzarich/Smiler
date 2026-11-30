@@ -4,10 +4,14 @@
     :data-testid="dataTestid"
     :close-on-backdrop="closeOnBackdrop"
     :close-on-esc="closeOnEsc"
+    :aria-labelledby="titleId"
+    :initial-focus="focusCancel"
     @close="$emit('cancel')"
   >
     <template #header>
-      <slot name="title">{{ title }}</slot>
+      <span :id="titleId"
+        ><slot name="title">{{ title }}</slot></span
+      >
     </template>
 
     <slot>{{ message }}</slot>
@@ -35,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue';
+import { useId, useTemplateRef } from 'vue';
 import BaseButton from './BaseButton.vue';
 import BaseModal from './BaseModal.vue';
 
@@ -70,31 +74,10 @@ const props = withDefaults(defineProps<Props>(), {
 
 defineEmits<Emits>();
 
+const titleId = useId();
 const cancelButton =
   useTemplateRef<InstanceType<typeof BaseButton>>('cancelButton');
 
-// Focus starts on Cancel, the choice that can't lose anything, and goes back to
-// whatever opened the dialog once it closes
-let returnFocusTo: HTMLElement | null = null;
-
-watch(
-  () => props.isOpen,
-  async (isOpen) => {
-    if (!isOpen) {
-      returnFocusTo?.focus();
-      returnFocusTo = null;
-
-      return;
-    }
-
-    returnFocusTo =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    await nextTick();
-
-    (cancelButton.value?.$el as HTMLElement | undefined)?.focus();
-  },
-);
+// Cancel is the choice that can't lose anything
+const focusCancel = () => cancelButton.value?.$el as HTMLElement | undefined;
 </script>

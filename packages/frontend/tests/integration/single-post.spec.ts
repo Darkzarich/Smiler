@@ -739,6 +739,9 @@ test.describe('Post edit', () => {
 
     await Post.deleteBtn.click();
     await Post.deleteConfirmModal.expectVisible();
+    await expect(Post.deleteConfirmModal.panel).toHaveAccessibleName(
+      'Delete this post?',
+    );
     await expect(Post.deleteConfirmModal.cancelBtn).toBeFocused();
 
     await Post.deleteConfirmModal.cancel();
