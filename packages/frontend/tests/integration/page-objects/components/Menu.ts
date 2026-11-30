@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import AbstractComponent from './AbstractComponent';
 
 export default class Menu extends AbstractComponent {
@@ -19,6 +19,12 @@ export default class Menu extends AbstractComponent {
   async openIfMobile() {
     if (this.isMobile) {
       await this.mobileMenuBtn.click();
+      await expect(
+        this.mobileMenu.getByRole('button', {
+          name: 'Close menu',
+          exact: true,
+        }),
+      ).toBeFocused();
     }
   }
 

@@ -21,15 +21,54 @@ describe('BaseInput', () => {
     expect(wrapper.classes()).not.toContain('base-input--with-icon');
   });
 
-  it('keeps its error hidden until the field is typed in', async () => {
+  it('keeps its error hidden while typing and shows it on blur', async () => {
     const wrapper = mount(BaseInput, { props: { error: 'Required' } });
+    const input = wrapper.find('input');
 
     expect(wrapper.find('.base-input__error').exists()).toBe(false);
-    expect(wrapper.find('input').attributes('aria-invalid')).toBe('false');
+    expect(input.attributes('aria-invalid')).toBe('false');
 
-    await wrapper.find('input').setValue('a');
+    await input.setValue('a');
+
+    expect(wrapper.find('.base-input__error').exists()).toBe(false);
+    expect(input.attributes('aria-invalid')).toBe('false');
+
+    await input.trigger('blur');
 
     expect(wrapper.find('.base-input__error').text()).toBe('Required');
+    expect(input.attributes('aria-invalid')).toBe('true');
+  });
+
+  it('passes browser field hints to the native input', () => {
+    const wrapper = mount(BaseInput, {
+      props: {
+        type: 'email',
+        autocomplete: 'username',
+        spellcheck: false,
+      },
+    });
+    const input = wrapper.find('input');
+
+    expect(input.attributes('type')).toBe('email');
+    expect(input.attributes('autocomplete')).toBe('username');
+    expect(input.attributes('spellcheck')).toBe('false');
+  });
+
+  it('counts characters and marks the counter when over the limit', async () => {
+    const wrapper = mount(BaseInput, {
+      props: { modelValue: 'abc', characterLimit: 3 },
+    });
+    const input = wrapper.find('input');
+    const counter = wrapper.find('.base-input__counter');
+
+    expect(counter.text()).toBe('3 / 3');
+    expect(counter.classes()).not.toContain('base-input__counter--over');
+    expect(input.attributes('aria-describedby')).toBe(counter.attributes('id'));
+
+    await input.setValue('abcd');
+
+    expect(counter.text()).toBe('4 / 3');
+    expect(counter.classes()).toContain('base-input__counter--over');
   });
 
   it('shows its error before it is typed in with showError', () => {

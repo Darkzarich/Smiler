@@ -2,6 +2,7 @@
   <form
     class="signin-form u-flex-col"
     data-testid="signin-form"
+    novalidate
     @submit.prevent="signIn"
   >
     <div
@@ -18,7 +19,9 @@
         v-model="email"
         data-testid="signin-form-email"
         label="Email"
+        type="email"
         name="email"
+        autocomplete="username"
         placeholder="Enter email"
         :error="validation.email"
         :show-error="isSubmitted"
@@ -33,6 +36,7 @@
         label="Password"
         type="password"
         name="password"
+        autocomplete="current-password"
         :error="validation.password"
         :show-error="isSubmitted"
         placeholder="Enter password"
@@ -65,7 +69,6 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { api, getRequestErrorMessage } from '@/api';
 import { isUnauthorizedError } from '@/api/ApiClient';
-import * as consts from '@/const';
 import { useUserStore } from '@/store/user';
 import BaseButton from '@common/BaseButton.vue';
 import BaseInput from '@common/BaseInput.vue';
@@ -109,8 +112,6 @@ const validation = computed(() => {
 
   if (password.value.length === 0) {
     validation.password = "Password can't be empty";
-  } else if (password.value.length < consts.PASSWORD_MIN_LENGTH) {
-    validation.password = `Password length must be minimum ${consts.PASSWORD_MIN_LENGTH}`;
   }
 
   for (const field of Object.keys(validation) as (keyof typeof validation)[]) {

@@ -180,6 +180,54 @@ test('Refuses a video link it cannot play and says why', async ({
   await expect(PostCreatePage.getVideoPreview()).toBeHidden();
 });
 
+test('Labels the title and counts its characters without truncating it', async ({
+  page,
+  PostCreatePage,
+}) => {
+  await PostCreatePage.goto();
+
+  const titleInput = page.getByLabel('Title', { exact: true });
+  const counter = page.getByTestId('post-title-input-counter');
+
+  await expect(titleInput).toHaveAttribute('data-testid', 'post-title-input');
+  await expect(counter).toHaveText('0 / 100');
+
+  await titleInput.fill('x'.repeat(100));
+
+  await expect(counter).toHaveText('100 / 100');
+  await expect(PostCreatePage.postTitleError).toBeHidden();
+
+  await titleInput.fill('x'.repeat(101));
+
+  await expect(titleInput).toHaveValue('x'.repeat(101));
+  await expect(counter).toHaveText('101 / 100');
+  await expect(counter).toHaveClass(/base-input__counter--over/);
+  await expect(PostCreatePage.postTitleError).toBeHidden();
+
+  await titleInput.blur();
+
+  await expect(PostCreatePage.postTitleError).toHaveText(
+    "Title can't be longer than 100 symbols",
+  );
+});
+
+test('Gives picture and video link fields URL browser hints', async ({
+  page,
+  PostCreatePage,
+}) => {
+  await PostCreatePage.goto();
+  await PostCreatePage.addPictureSection();
+  await PostCreatePage.addVideoSection();
+
+  const pictureInput = page.getByTestId('image-url-input');
+  const videoInput = page.getByTestId('video-url-input');
+
+  await expect(pictureInput).toHaveAttribute('type', 'url');
+  await expect(pictureInput).toHaveAttribute('spellcheck', 'false');
+  await expect(videoInput).toHaveAttribute('type', 'url');
+  await expect(videoInput).toHaveAttribute('spellcheck', 'false');
+});
+
 test('Shows what is missing instead of sending an empty post', async ({
   Api,
   PostCreatePage,

@@ -18,11 +18,14 @@
       :disabled="disabled"
       :type="type"
       :name="name"
+      :autocomplete="autocomplete"
       :placeholder="placeholder"
+      :spellcheck="spellcheck"
       class="base-input__input"
       :aria-invalid="Boolean(error && isErrorShown)"
-      :aria-describedby="error && isErrorShown ? `${id}-error` : undefined"
+      :aria-describedby="describedBy"
       @input="setValue"
+      @blur="hasBlurred = true"
       @keyup.enter="$emit('keyup.enter')"
     />
 
@@ -30,14 +33,29 @@
       <slot name="icon-right" />
     </div>
 
-    <span
-      v-if="isErrorShown && error"
-      :id="`${id}-error`"
-      :data-testid="`${dataTestid}-error`"
-      class="base-input__error"
+    <div
+      v-if="(isErrorShown && error) || characterLimit !== undefined"
+      class="base-input__meta"
     >
-      {{ error }}
-    </span>
+      <span
+        v-if="isErrorShown && error"
+        :id="`${id}-error`"
+        :data-testid="`${dataTestid}-error`"
+        class="base-input__error"
+      >
+        {{ error }}
+      </span>
+
+      <span
+        v-if="characterLimit !== undefined"
+        :id="`${id}-counter`"
+        :data-testid="`${dataTestid}-counter`"
+        class="base-input__counter"
+        :class="{ 'base-input__counter--over': isOverLimit }"
+      >
+        {{ textAreaValue.length }} / {{ characterLimit }}
+      </span>
+    </div>
   </div>
 </template>
 
@@ -54,10 +72,13 @@ interface Props {
   dataTestid?: string;
   disabled?: boolean;
   label?: string;
-  type?: 'text' | 'password' | 'number' | 'date';
+  type?: 'text' | 'password' | 'number' | 'date' | 'email' | 'url';
   name?: string;
+  autocomplete?: string;
   placeholder?: string;
+  spellcheck?: boolean;
   error?: string;
+  characterLimit?: number;
   /** Shows the error before the field is typed in, e.g. once its form was submitted */
   showError?: boolean;
 }
@@ -68,8 +89,11 @@ const props = withDefaults(defineProps<Props>(), {
   label: '',
   type: 'text',
   name: '',
+  autocomplete: undefined,
   placeholder: 'Enter any text',
+  spellcheck: undefined,
   error: '',
+  characterLimit: undefined,
   showError: false,
 });
 
@@ -79,9 +103,29 @@ const textAreaValue = defineModel<string>({
 
 const id = crypto.randomUUID();
 
-const isDirty = ref(false);
+const hasBlurred = ref(false);
 
-const isErrorShown = computed(() => isDirty.value || props.showError);
+const isErrorShown = computed(() => hasBlurred.value || props.showError);
+
+const isOverLimit = computed(
+  () =>
+    props.characterLimit !== undefined &&
+    textAreaValue.value.length > props.characterLimit,
+);
+
+const describedBy = computed(() => {
+  const ids = [];
+
+  if (props.characterLimit !== undefined) {
+    ids.push(`${id}-counter`);
+  }
+
+  if (props.error && isErrorShown.value) {
+    ids.push(`${id}-error`);
+  }
+
+  return ids.length ? ids.join(' ') : undefined;
+});
 
 const input = useTemplateRef<HTMLInputElement>('input');
 
@@ -93,7 +137,6 @@ const setValue = (event: Event) => {
   const target = event.target as HTMLInputElement;
 
   textAreaValue.value = target.value;
-  isDirty.value = true;
 };
 </script>
 
@@ -147,10 +190,27 @@ const setValue = (event: Event) => {
     }
   }
 
-  &__error {
+  &__meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
     margin-top: 6px;
+  }
+
+  &__error {
     color: var(--color-danger-strong);
     font-size: 12px;
+  }
+
+  &__counter {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+
+    &--over {
+      color: var(--color-danger-strong);
+    }
   }
 
   /* Sized for a small BaseIconButton (28px), centered in the 36px field

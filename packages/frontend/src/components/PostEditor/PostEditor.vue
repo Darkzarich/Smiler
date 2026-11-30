@@ -14,7 +14,9 @@
         v-model="title"
         class="post-editor__title"
         data-testid="post-title-input"
-        :placeholder="'Title'"
+        label="Title"
+        placeholder="Title"
+        :character-limit="consts.POST_TITLE_MAX_LENGTH"
         :error="validation.title"
         :show-error="isSubmitted"
       />

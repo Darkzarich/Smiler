@@ -2,6 +2,7 @@
   <form
     class="signup-form u-flex-col"
     data-testid="signup-form"
+    novalidate
     @submit.prevent="signUp"
   >
     <div
@@ -18,7 +19,9 @@
         v-model="email"
         data-testid="signup-form-email"
         label="Email"
+        type="email"
         name="email"
+        autocomplete="email"
         placeholder="Enter email"
         :error="validation.email"
         :show-error="isSubmitted"
@@ -32,6 +35,7 @@
         data-testid="signup-form-login"
         label="Login"
         name="login"
+        autocomplete="username"
         placeholder="Enter login"
         :error="validation.login"
         :show-error="isSubmitted"
@@ -44,8 +48,9 @@
         v-model="password"
         data-testid="signup-form-password"
         label="Password"
-        :type="'password'"
+        type="password"
         name="password"
+        autocomplete="new-password"
         :error="validation.password"
         :show-error="isSubmitted"
         placeholder="Enter password"
@@ -60,6 +65,7 @@
         label="Repeat the password"
         type="password"
         name="confirm"
+        autocomplete="new-password"
         :error="validation.confirm"
         :show-error="isSubmitted"
         placeholder="Enter password again"
