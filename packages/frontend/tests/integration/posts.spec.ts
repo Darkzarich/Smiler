@@ -1326,6 +1326,52 @@ test.describe('Sections', () => {
     expect(calls.every((call) => call.muted)).toBe(true);
   });
 
+  test('Brings a collapsed post back under the header', async ({
+    Post,
+    PostsPage,
+    Api,
+  }) => {
+    const post = createRandomPost();
+    const nextPost = createRandomPost();
+
+    post.sections = [
+      createRandomSection(postTypes.POST_SECTION_TYPES.TEXT, {
+        content: `<p>${'Filler text. '.repeat(500)}</p>`,
+      }),
+    ];
+
+    Api.routes.posts.getToday.mock({
+      body: { posts: [post, nextPost], hasNextPage: false },
+    });
+
+    await PostsPage.goto(PostsPage.urls.today);
+
+    const postElement = Post.getPostById(post._id);
+    const toggle = postElement.getByTestId('collapsible-content-toggle');
+
+    await toggle.click();
+    await toggle.scrollIntoViewIfNeeded();
+    await toggle.click();
+
+    await expect
+      .poll(() =>
+        postElement.evaluate((element) => {
+          const headerBottom =
+            document.querySelector('.header')?.getBoundingClientRect().bottom ??
+            0;
+
+          return Math.round(element.getBoundingClientRect().top - headerBottom);
+        }),
+      )
+      .toBe(0);
+    await expect(toggle).toHaveAttribute('type', 'button');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await toggle.click();
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('Leaves a file video in a collapsed post alone until it is expanded', async ({
     Post,
     PostsPage,
