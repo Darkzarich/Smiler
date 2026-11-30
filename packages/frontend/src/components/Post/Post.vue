@@ -249,6 +249,7 @@
     <BaseModal
       :is-open="Boolean(openedPicture)"
       data-testid="picture-viewer"
+      aria-label="Picture from this post"
       @close="openedPictureHash = null"
     >
       <figure v-if="openedPicture" class="picture-viewer">

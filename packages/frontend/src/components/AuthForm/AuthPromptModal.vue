@@ -2,13 +2,16 @@
   <BaseModal
     :is-open="authPrompt.isOpen"
     data-testid="auth-prompt"
+    :aria-labelledby="titleId"
+    :initial-focus="initialFocus"
     @close="authPrompt.close()"
   >
     <template #header>
       <div class="auth-prompt__header">
-        <span data-testid="auth-prompt-title">{{ title }}</span>
+        <span :id="titleId" data-testid="auth-prompt-title">{{ title }}</span>
 
         <BaseIconButton
+          ref="closeButton"
           label="Close"
           data-testid="auth-prompt-close"
           size="medium"
@@ -36,7 +39,7 @@
 
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, useId, useTemplateRef, watch } from 'vue';
 import AuthFormSwitcher from './AuthFormSwitcher.vue';
 import { useMediaQuery } from '@/composables/use-media-query';
 import { useAuthPromptStore } from '@/store/auth-prompt';
@@ -56,32 +59,26 @@ const title = computed(
     (authPrompt.mode === 'signin' ? 'Sign in' : 'Create an account'),
 );
 
+const titleId = useId();
 const contentRef = ref<HTMLElement | null>(null);
+const closeButton =
+  useTemplateRef<InstanceType<typeof BaseIconButton>>('closeButton');
 const openCount = ref(0);
 
-let returnFocusTo: HTMLElement | null = null;
+const initialFocus = (): HTMLElement | undefined => {
+  const close = closeButton.value?.$el as HTMLElement | undefined;
+
+  // On touch screens the keyboard would cover the sheet before it is read
+  return isTouch.value
+    ? close
+    : contentRef.value?.querySelector('input') ?? close;
+};
 
 watch(
   () => authPrompt.isOpen,
-  async (isOpen) => {
-    if (!isOpen) {
-      returnFocusTo?.focus();
-      returnFocusTo = null;
-
-      return;
-    }
-
-    openCount.value++;
-    returnFocusTo =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    await nextTick();
-
-    // On touch screens the keyboard would cover the sheet before it is read
-    if (!isTouch.value) {
-      contentRef.value?.querySelector('input')?.focus();
+  (isOpen) => {
+    if (isOpen) {
+      openCount.value++;
     }
   },
 );
