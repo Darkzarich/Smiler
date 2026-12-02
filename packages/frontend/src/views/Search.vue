@@ -64,7 +64,11 @@ const posts = ref<postTypes.Post[]>([]);
 const currentPage = ref(0);
 const hasNextPage = ref(false);
 
-const { restore } = useRestorablePosts(posts, { currentPage, hasNextPage });
+const { restore } = useRestorablePosts(
+  posts,
+  { currentPage, hasNextPage },
+  reconcileAccount,
+);
 
 const filter = ref<SearchFilter>(filterFromQuery(route.query));
 
@@ -109,8 +113,17 @@ const isAnyFilterActive = computed(() =>
 
 const fetchFirstPage = () => {
   currentPage.value = 0;
+  hasNextPage.value = false;
   fetchPosts();
 };
+
+function reconcileAccount() {
+  cancelFetch();
+
+  if (isAnyFilterActive.value) {
+    fetchFirstPage();
+  }
+}
 
 const showSearchFromRoute = () => {
   filter.value = filterFromQuery(route.query);

@@ -251,4 +251,20 @@ describe('Post ignored tag actions', () => {
     expect(api.tags.ignore).toHaveBeenCalledWith('news');
     expect(wrapper.emitted('ignored')).toEqual([['news']]);
   });
+
+  it('cancels a visitor’s pending ignore without sending it', async () => {
+    const wrapper = createWrapper(true, { signedIn: false });
+
+    await wrapper.find(testElements.tag).trigger('click');
+    const ignoreOption = wrapper
+      .findAll('[role="menuitem"]')
+      .find((option) => option.text() === 'Ignore tag');
+
+    await ignoreOption!.trigger('click');
+    useAuthPromptStore().close();
+    await flushPromises();
+
+    expect(api.tags.ignore).not.toHaveBeenCalled();
+    expect(wrapper.emitted('ignored')).toBeUndefined();
+  });
 });

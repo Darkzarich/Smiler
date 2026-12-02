@@ -229,7 +229,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  onBeforeMount,
+  onScopeDispose,
+  ref,
+  useTemplateRef,
+} from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api';
 import { userTypes } from '@/api/users';
@@ -250,14 +256,20 @@ import CircularLoader from '@icons/animation/CircularLoader.vue';
 import IconClose from '@icons/IconClose.vue';
 import UserAvatar from '@components/User/UserAvatar.vue';
 
+const userStore = useUserStore();
 const { unfollowTag, unignoreTag, setIgnoredTags, setAvatar, setAutoplay } =
-  useUserStore();
-const { autoplayVideos } = storeToRefs(useUserStore());
+  userStore;
+const { autoplayVideos } = storeToRefs(userStore);
 
 const { showInfoNotification, showErrorNotification } = useNotificationsStore();
 
 const isFetching = ref(true);
 const isUpdating = ref(false);
+let isScopeActive = true;
+
+onScopeDispose(() => {
+  isScopeActive = false;
+});
 
 const usersFollowed = ref<userTypes.GetCurrentUserSettings['authors']>([]);
 
@@ -491,17 +503,38 @@ const removeAvatar = async () => {
 };
 
 const fetchData = async () => {
+  const requestedUserId = userStore.userId;
+  const requestedTagsIgnored = [...(userStore.user?.tagsIgnored ?? [])];
+
   try {
     isFetching.value = true;
 
     const data = await api.users.getCurrentUserSettings();
 
+    if (!isScopeActive || userStore.userId !== requestedUserId) {
+      return;
+    }
+
+    const currentTagsIgnored = userStore.user?.tagsIgnored ?? [];
+    const ignoredTagsChanged =
+      requestedTagsIgnored.length !== currentTagsIgnored.length ||
+      requestedTagsIgnored.some(
+        (tag, index) => tag !== currentTagsIgnored[index],
+      );
+
     usersFollowed.value = data.authors;
     tagsFollowed.value = data.tags;
-    tagsIgnored.value = data.tagsIgnored;
+    // An ignore can finish after this request started; keep that newer state
+    tagsIgnored.value = ignoredTagsChanged
+      ? [...currentTagsIgnored]
+      : data.tagsIgnored;
     bioEditInput.value = data.bio;
     currentAvatar.value = data.avatar;
-    setIgnoredTags(data.tagsIgnored);
+
+    if (!ignoredTagsChanged) {
+      setIgnoredTags(data.tagsIgnored);
+    }
+
     setAutoplay(data.autoplayVideos);
   } finally {
     isFetching.value = false;

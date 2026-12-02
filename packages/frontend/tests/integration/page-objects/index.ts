@@ -71,6 +71,13 @@ const test = base.extend<TestFixtures>({
     await context.route(/\/uploads\//, (route) =>
       route.fulfill({ contentType: 'image/png', body: TRANSPARENT_PIXEL }),
     );
+    // Factory pictures and avatars are external too; navigation must not depend
+    // on those hosts answering while a test is loading a page
+    await context.route(
+      /^https:\/\/(placehold\.co|avatars\.githubusercontent\.com|cdn\.jsdelivr\.net)\//,
+      (route) =>
+        route.fulfill({ contentType: 'image/png', body: TRANSPARENT_PIXEL }),
+    );
 
     // Same for the video sites a post frames and the files it plays: a video
     // that fails to load is swapped for a note
