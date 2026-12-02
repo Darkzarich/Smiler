@@ -83,6 +83,7 @@ export async function signIn(
     avatar: foundUser.avatar || '',
     email: foundUser.email || '',
     tagsFollowed: foundUser.tagsFollowed || [],
+    tagsIgnored: foundUser.tagsIgnored ?? [],
     followersAmount: foundUser.followersAmount,
     autoplayVideos: foundUser.autoplayVideos ?? true,
   };

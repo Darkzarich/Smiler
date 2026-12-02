@@ -204,6 +204,7 @@ describe('POST api/auth/signup', () => {
       avatar: '',
       email: credentials.email,
       tagsFollowed: [],
+      tagsIgnored: [],
       followersAmount: 0,
       rating: 0,
       autoplayVideos: true,

@@ -22,6 +22,7 @@ export async function getSettings(
   sendSuccess(res, {
     authors: user.usersFollowed as PopulatedAuthor[],
     tags: user.tagsFollowed,
+    tagsIgnored: user.tagsIgnored ?? [],
     bio: user.bio,
     avatar: user.avatar,
     autoplayVideos: user.autoplayVideos ?? true,

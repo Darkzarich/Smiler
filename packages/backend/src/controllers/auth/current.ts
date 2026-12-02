@@ -31,6 +31,7 @@ export async function current(
     avatar: user.avatar || '',
     email: user.email || '',
     tagsFollowed: user.tagsFollowed || [],
+    tagsIgnored: user.tagsIgnored ?? [],
     followersAmount: user.followersAmount,
     autoplayVideos: user.autoplayVideos ?? true,
   });

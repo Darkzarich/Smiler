@@ -36,6 +36,10 @@ describe('GET api/auth/current', () => {
       global.app,
     );
 
+    await UserModel.findByIdAndUpdate(currentUser._id, {
+      $unset: { tagsIgnored: 1 },
+    });
+
     const response = await request(global.app)
       .get('/api/auth/current')
       .set('Cookie', sessionCookie)
@@ -49,6 +53,7 @@ describe('GET api/auth/current', () => {
       avatar: currentUser.avatar,
       email: currentUser.email,
       tagsFollowed: currentUser.tagsFollowed,
+      tagsIgnored: [],
       followersAmount: currentUser.followersAmount,
       rating: currentUser.rating,
       autoplayVideos: true,
