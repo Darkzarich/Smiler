@@ -245,6 +245,8 @@ api.get({
 api.get({
   path: '/:slug',
   summary: 'Read one post',
+  description:
+    'A post carrying one of the current user’s ignored tags is treated as not found.',
   rateLimiter: apiRateLimiter,
   request: { params: postSlugParamsSchema },
   responses: {
