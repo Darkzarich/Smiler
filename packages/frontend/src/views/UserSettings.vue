@@ -77,6 +77,45 @@
       </div>
 
       <div class="user-settings__block">
+        <h2 class="u-section-title">Ignored tags</h2>
+
+        <div
+          v-if="tagsIgnored.length"
+          class="user-settings__following"
+          data-testid="user-settings-ignored-tags"
+        >
+          <BaseTag
+            v-for="tag in tagsIgnored"
+            :key="tag"
+            :data-testid="`user-settings-ignored-tags-${tag}`"
+          >
+            {{ tag }}
+            <template #action>
+              <BaseIconButton
+                :label="`Unignore tag ${tag}`"
+                :data-testid="`user-settings-ignored-tag-${tag}-unignore`"
+                size="xsmall"
+                tone="danger"
+                @click="handleUnignoreTag(tag)"
+              >
+                <IconClose />
+              </BaseIconButton>
+            </template>
+          </BaseTag>
+        </div>
+
+        <div
+          v-else
+          class="user-settings__following"
+          data-testid="user-settings-no-ignored-tags"
+        >
+          <i class="user-settings__no-subscriptions"
+            >You don't ignore any tags...</i
+          >
+        </div>
+      </div>
+
+      <div class="user-settings__block">
         <h2 class="u-section-title">About me</h2>
 
         <BaseTextarea
@@ -211,7 +250,8 @@ import CircularLoader from '@icons/animation/CircularLoader.vue';
 import IconClose from '@icons/IconClose.vue';
 import UserAvatar from '@components/User/UserAvatar.vue';
 
-const { unfollowTag, setAvatar, setAutoplay } = useUserStore();
+const { unfollowTag, unignoreTag, setIgnoredTags, setAvatar, setAutoplay } =
+  useUserStore();
 const { autoplayVideos } = storeToRefs(useUserStore());
 
 const { showInfoNotification, showErrorNotification } = useNotificationsStore();
@@ -267,6 +307,34 @@ const handleUnfollowTag = async (tag: string) => {
 
     showInfoNotification({
       message: 'This tag was successfully unfollowed!',
+    });
+  } finally {
+    isUpdating.value = false;
+  }
+};
+
+const tagsIgnored = ref<userTypes.GetCurrentUserSettings['tagsIgnored']>([]);
+
+const handleUnignoreTag = async (tag: string) => {
+  if (isUpdating.value) {
+    return;
+  }
+
+  try {
+    isUpdating.value = true;
+
+    await api.tags.unignore(tag);
+
+    const unignoredTagIndex = tagsIgnored.value.indexOf(tag);
+
+    if (unignoredTagIndex !== -1) {
+      tagsIgnored.value.splice(unignoredTagIndex, 1);
+    }
+
+    unignoreTag(tag);
+
+    showInfoNotification({
+      message: 'This tag was successfully unignored!',
     });
   } finally {
     isUpdating.value = false;
@@ -430,8 +498,10 @@ const fetchData = async () => {
 
     usersFollowed.value = data.authors;
     tagsFollowed.value = data.tags;
+    tagsIgnored.value = data.tagsIgnored;
     bioEditInput.value = data.bio;
     currentAvatar.value = data.avatar;
+    setIgnoredTags(data.tagsIgnored);
     setAutoplay(data.autoplayVideos);
   } finally {
     isFetching.value = false;

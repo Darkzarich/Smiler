@@ -48,6 +48,20 @@ export const useUserStore = defineStore('user', {
 
       return result;
     },
+    isTagIgnored(state) {
+      const result: Record<string, string> = {};
+      const user = state.user;
+
+      if (!user) {
+        return result;
+      }
+
+      user.tagsIgnored.forEach((tag) => {
+        result[tag] = tag;
+      });
+
+      return result;
+    },
   },
   actions: {
     setUser(user: User) {
@@ -103,6 +117,23 @@ export const useUserStore = defineStore('user', {
         const tagsFollowed = this.user.tagsFollowed;
 
         tagsFollowed.splice(tagsFollowed.indexOf(tag), 1);
+      }
+    },
+    ignoreTag(tag: string) {
+      if (this.user && !this.user.tagsIgnored.includes(tag)) {
+        this.user.tagsIgnored.push(tag);
+      }
+    },
+    unignoreTag(tag: string) {
+      if (this.user) {
+        this.user.tagsIgnored = this.user.tagsIgnored.filter(
+          (ignoredTag) => ignoredTag !== tag,
+        );
+      }
+    },
+    setIgnoredTags(tags: string[]) {
+      if (this.user) {
+        this.user.tagsIgnored = [...tags];
       }
     },
     setAvatar(url: string) {

@@ -1,4 +1,4 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Post from './Post.vue';
@@ -30,6 +30,8 @@ vi.mock('@/api', () => ({
     tags: {
       follow: vi.fn(),
       unfollow: vi.fn(),
+      ignore: vi.fn(),
+      unignore: vi.fn(),
     },
   },
 }));
@@ -65,7 +67,16 @@ function buildPost(): postTypes.Post {
   };
 }
 
-function createWrapper(interactive: boolean, { signedIn = true } = {}) {
+interface WrapperOptions {
+  signedIn?: boolean;
+  tagsFollowed?: string[];
+  tagsIgnored?: string[];
+}
+
+function createWrapper(
+  interactive: boolean,
+  { signedIn = true, tagsFollowed = [], tagsIgnored = [] }: WrapperOptions = {},
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
 
@@ -77,7 +88,8 @@ function createWrapper(interactive: boolean, { signedIn = true } = {}) {
       rating: 0,
       email: 'voter@example.com',
       followersAmount: 0,
-      tagsFollowed: [],
+      tagsFollowed,
+      tagsIgnored,
       autoplayVideos: true,
     });
   }
@@ -157,5 +169,86 @@ describe('Post interactive prop', () => {
 
     expect(wrapper.find('.post__left').attributes('inert')).toBeDefined();
     expect(wrapper.find('.post__meta-info').attributes('inert')).toBeDefined();
+  });
+});
+
+describe('Post ignored tag actions', () => {
+  it('ignores a tag without unfollowing it and tells its container to hide it', async () => {
+    vi.mocked(api.tags.ignore).mockResolvedValue({ ok: true });
+    const wrapper = createWrapper(true, { tagsFollowed: ['news'] });
+
+    await wrapper.find(testElements.tag).trigger('click');
+    const ignoreOption = wrapper
+      .findAll('[role="menuitem"]')
+      .find((option) => option.text() === 'Ignore tag');
+
+    expect(ignoreOption).toBeDefined();
+    await ignoreOption!.trigger('click');
+    await flushPromises();
+
+    expect(api.tags.ignore).toHaveBeenCalledWith('news');
+    expect(useUserStore().user?.tagsFollowed).toEqual(['news']);
+    expect(useUserStore().user?.tagsIgnored).toEqual(['news']);
+    expect(wrapper.emitted('ignored')).toEqual([['news']]);
+  });
+
+  it('unignores an ignored tag and offers Ignore tag on the next menu', async () => {
+    vi.mocked(api.tags.unignore).mockResolvedValue({ ok: true });
+    const wrapper = createWrapper(true, { tagsIgnored: ['news'] });
+
+    await wrapper.find(testElements.tag).trigger('click');
+    const unignoreOption = wrapper
+      .findAll('[role="menuitem"]')
+      .find((option) => option.text() === 'Unignore tag');
+
+    expect(unignoreOption).toBeDefined();
+    await unignoreOption!.trigger('click');
+    await flushPromises();
+
+    expect(api.tags.unignore).toHaveBeenCalledWith('news');
+    expect(useUserStore().user?.tagsIgnored).toEqual([]);
+
+    await wrapper.find(testElements.tag).trigger('click');
+    const labels = wrapper
+      .findAll('[role="menuitem"]')
+      .map((option) => option.text());
+
+    expect(labels).toContain('Ignore tag');
+    expect(labels).not.toContain('Unignore tag');
+  });
+
+  it('continues a visitor’s pending ignore action after sign in', async () => {
+    vi.mocked(api.tags.ignore).mockResolvedValue({ ok: true });
+    const wrapper = createWrapper(true, { signedIn: false });
+
+    await wrapper.find(testElements.tag).trigger('click');
+    const ignoreOption = wrapper
+      .findAll('[role="menuitem"]')
+      .find((option) => option.text() === 'Ignore tag');
+
+    expect(ignoreOption).toBeDefined();
+    await ignoreOption!.trigger('click');
+
+    const authPrompt = useAuthPromptStore();
+    expect(authPrompt.isOpen).toBe(true);
+    expect(authPrompt.title).toBe('Sign in to ignore this tag');
+    expect(api.tags.ignore).not.toHaveBeenCalled();
+
+    useUserStore().setUser({
+      _id: 'user-2',
+      login: 'reader',
+      avatar: '',
+      rating: 0,
+      email: 'reader@example.com',
+      followersAmount: 0,
+      tagsFollowed: [],
+      tagsIgnored: [],
+      autoplayVideos: true,
+    });
+    authPrompt.complete();
+    await flushPromises();
+
+    expect(api.tags.ignore).toHaveBeenCalledWith('news');
+    expect(wrapper.emitted('ignored')).toEqual([['news']]);
   });
 });

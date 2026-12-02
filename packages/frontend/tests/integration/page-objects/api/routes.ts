@@ -56,6 +56,8 @@ export const routes = {
   tags: {
     follow: new Route('/tags/*/follow', Method.PUT),
     unfollow: new Route('/tags/*/follow', Method.DELETE),
+    ignore: new Route('/tags/*/ignore', Method.PUT),
+    unignore: new Route('/tags/*/ignore', Method.DELETE),
   },
 } as const;
 

@@ -325,6 +325,8 @@ interface Props {
 interface Emits {
   /** The post is gone from the server; where it was shown decides what is left */
   deleted: [id: string];
+  /** Every post carrying this tag is now hidden for the current account */
+  ignored: [tag: string];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -360,7 +362,7 @@ const isDownvoted = computed(
 );
 
 const userStore = useUserStore();
-const { user, isTagFollowed } = storeToRefs(userStore);
+const { user, isTagFollowed, isTagIgnored } = storeToRefs(userStore);
 
 const isOwnPost = computed(
   () => Boolean(user.value) && post.value.author?._id === user.value?._id,
@@ -415,6 +417,23 @@ const contextMenuOptions = computed(() => {
     options.push({
       label: 'Follow tag',
       value: 'follow',
+    });
+  }
+
+  const isTargetTagIgnored =
+    user.value && contextMenuData.target
+      ? isTagIgnored.value[contextMenuData.target]
+      : false;
+
+  if (isTargetTagIgnored) {
+    options.push({
+      label: 'Unignore tag',
+      value: 'unignore',
+    });
+  } else {
+    options.push({
+      label: 'Ignore tag',
+      value: 'ignore',
     });
   }
 
@@ -637,6 +656,10 @@ const handleContextMenuAction = (action: string) => {
       return handleFollowTag(target);
     case 'unfollow':
       return handleUnfollowTag(target);
+    case 'ignore':
+      return handleIgnoreTag(target);
+    case 'unignore':
+      return handleUnignoreTag(target);
     case 'search':
       return searchByTag(target);
     default:
@@ -678,6 +701,66 @@ const handleUnfollowTag = async (tag: string) => {
   });
 
   userStore.unfollowTag(tag);
+};
+
+const isTagRequesting = ref(false);
+
+const handleIgnoreTag = async (tag: string) => {
+  closeContextMenu();
+
+  if (isTagRequesting.value) {
+    return;
+  }
+
+  try {
+    isTagRequesting.value = true;
+
+    if (
+      !(await authPrompt.ensureSignedIn({
+        title: 'Sign in to ignore this tag',
+      }))
+    ) {
+      return;
+    }
+
+    // A visitor's post can be one the account they signed into already hides
+    if (isTagIgnored.value[tag]) {
+      emit('ignored', tag);
+
+      return;
+    }
+
+    await api.tags.ignore(tag);
+
+    userStore.ignoreTag(tag);
+    notificationsStore.showInfoNotification({
+      message: "You're now ignoring this tag!",
+    });
+    emit('ignored', tag);
+  } finally {
+    isTagRequesting.value = false;
+  }
+};
+
+const handleUnignoreTag = async (tag: string) => {
+  closeContextMenu();
+
+  if (isTagRequesting.value) {
+    return;
+  }
+
+  try {
+    isTagRequesting.value = true;
+
+    await api.tags.unignore(tag);
+
+    userStore.unignoreTag(tag);
+    notificationsStore.showInfoNotification({
+      message: 'This tag was successfully unignored!',
+    });
+  } finally {
+    isTagRequesting.value = false;
+  }
 };
 
 const searchByTag = (tag: string) => {

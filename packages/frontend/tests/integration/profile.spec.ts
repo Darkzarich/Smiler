@@ -172,7 +172,7 @@ test('Offers Edit profile on the account’s own profile, and links to Settings'
     body: createRandomProfile({ _id: me._id, login: me.login }),
   });
   Api.routes.users.getCurrentUserSettings.mock({
-    body: { authors: [], tags: [], bio: '', avatar: '' },
+    body: { authors: [], tags: [], tagsIgnored: [], bio: '', avatar: '' },
   });
 
   await ProfilePage.goto(me.login);

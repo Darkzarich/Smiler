@@ -225,6 +225,9 @@ test('Moves through the tag menu with the keyboard, and Escape returns to the ta
   await expect(Post.getFollowTagBtn()).toBeFocused();
 
   await page.keyboard.press('ArrowDown');
+  await expect(Post.getIgnoreTagBtn()).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
   await expect(Post.getSearchTagBtn()).toBeFocused();
 
   await page.keyboard.press('Escape');

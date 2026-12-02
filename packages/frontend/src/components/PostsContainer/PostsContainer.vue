@@ -9,6 +9,7 @@
         :data-post-id="post._id"
         :can-edit="checkCanEditPost(post, userStore.userId)"
         @deleted="removePost"
+        @ignored="removePostsByTag"
       />
     </div>
 
@@ -67,6 +68,14 @@ const removePost = (id: string) => {
 
   if (index !== -1) {
     posts.value.splice(index, 1);
+  }
+};
+
+const removePostsByTag = (tag: string) => {
+  for (let index = posts.value.length - 1; index >= 0; index = index - 1) {
+    if (posts.value[index].tags.includes(tag)) {
+      posts.value.splice(index, 1);
+    }
   }
 };
 

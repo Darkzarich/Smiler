@@ -27,6 +27,7 @@
           :collapsible="false"
           title-tag="h1"
           @deleted="router.push({ name: 'Home' })"
+          @ignored="loadFailure = 'not-found'"
         />
       </div>
 

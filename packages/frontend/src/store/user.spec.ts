@@ -12,6 +12,7 @@ const authenticatedUser = {
   email: 'test@test.com',
   followersAmount: 0,
   tagsFollowed: [],
+  tagsIgnored: [],
   autoplayVideos: true,
 };
 
@@ -102,5 +103,45 @@ describe('User Store', () => {
     const store = useUserStore();
 
     expect(store.autoplayVideos).toBe(true);
+  });
+
+  it('ignores a tag without removing it from followed tags', () => {
+    const store = useUserStore();
+    store.setUser({
+      ...authenticatedUser,
+      tagsFollowed: ['news'],
+    });
+
+    store.ignoreTag('news');
+    store.ignoreTag('news');
+
+    expect(store.user?.tagsFollowed).toEqual(['news']);
+    expect(store.user?.tagsIgnored).toEqual(['news']);
+    expect(store.isTagIgnored).toEqual({ news: 'news' });
+  });
+
+  it('unignores only the requested tag', () => {
+    const store = useUserStore();
+    store.setUser({
+      ...authenticatedUser,
+      tagsIgnored: ['news', 'tech'],
+    });
+
+    store.unignoreTag('news');
+
+    expect(store.user?.tagsIgnored).toEqual(['tech']);
+    expect(store.isTagIgnored).toEqual({ tech: 'tech' });
+  });
+
+  it('replaces the ignored tags when settings return a fresh account state', () => {
+    const store = useUserStore();
+    store.setUser({
+      ...authenticatedUser,
+      tagsIgnored: ['stale'],
+    });
+
+    store.setIgnoredTags(['news', 'tech']);
+
+    expect(store.user?.tagsIgnored).toEqual(['news', 'tech']);
   });
 });
