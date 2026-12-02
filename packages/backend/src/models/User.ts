@@ -101,6 +101,9 @@ export class User {
   @prop({ type: () => String, default: [] })
   public tagsFollowed!: string[];
 
+  @prop({ type: () => String, default: [] })
+  public tagsIgnored!: string[];
+
   @prop({ ref: () => User, default: [] })
   public usersFollowed!: Ref<User>[];
 
