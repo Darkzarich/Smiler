@@ -11,7 +11,6 @@ const listRequests: [string, (authorLogin: string) => string][] = [
   ['recent', () => '/api/posts/categories/recent'],
   ['top this week', () => '/api/posts/categories/top-this-week'],
   ['the personal feed', () => '/api/posts/feed'],
-  ['tag search', () => '/api/posts?tags[]=kept'],
   [
     'an author profile',
     (authorLogin) => `/api/posts?author=${encodeURIComponent(authorLogin)}`,
@@ -62,11 +61,43 @@ describe('Ignored tags in post lists', () => {
     },
   );
 
+  it('Should preserve the searched tag filter while excluding ignored tags', async () => {
+    const { sessionCookie, csrfToken, author, visiblePost } =
+      await createPosts();
+
+    await PostModel.create(
+      generateRandomPost({
+        author: author._id,
+        rating: 50,
+        createdAt: new Date(),
+        tags: ['other'],
+      }),
+    );
+
+    const response = await request(global.app)
+      .get('/api/posts?tags[]=kept')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.posts.map((post: { _id: string }) => post._id),
+    ).toEqual([visiblePost._id.toString()]);
+  });
+
   it('Should apply ignored tags before pagination and lookahead', async () => {
-    const { sessionCookie, csrfToken, ignoredPost, visiblePost } =
+    const { sessionCookie, csrfToken, author, ignoredPost, visiblePost } =
       await createPosts();
 
     await PostModel.findByIdAndUpdate(ignoredPost._id, { rating: 100 });
+    await PostModel.create(
+      generateRandomPost({
+        author: author._id,
+        rating: 90,
+        createdAt: new Date(),
+        tags: ['ignored'],
+      }),
+    );
 
     const response = await request(global.app)
       .get('/api/posts/categories/all?limit=1')
