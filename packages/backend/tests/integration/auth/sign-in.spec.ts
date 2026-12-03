@@ -121,6 +121,7 @@ describe('POST api/auth/signin', () => {
       avatar: currentUser.avatar,
       email: currentUser.email,
       tagsFollowed: currentUser.tagsFollowed,
+      tagsIgnored: [],
       followersAmount: currentUser.followersAmount,
       rating: currentUser.rating,
       autoplayVideos: true,

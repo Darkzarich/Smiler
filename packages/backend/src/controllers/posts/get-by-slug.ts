@@ -5,6 +5,7 @@ import { NotFoundError, ERRORS } from '@errors';
 import { sendSuccess } from '@utils/response-utils';
 import type { ApiResponse } from '@libs/api-router';
 import type { postSchema, PostSlugParams } from '@validators/posts';
+import { getIgnoredTags } from './get-ignored-tags';
 
 export async function getBySlug(
   req: Request<PostSlugParams>,
@@ -13,9 +14,11 @@ export async function getBySlug(
   const { userId } = req.session;
 
   const { slug } = req.params;
+  const ignoredTags = await getIgnoredTags(req);
 
   const post = await PostModel.findOne({
     slug,
+    ...(ignoredTags.length > 0 && { tags: { $nin: ignoredTags } }),
   })
     .populate('author', 'login avatar')
     .lean();

@@ -191,6 +191,7 @@ Smiler has been in development since 2019 and has been through several full-stac
 - **Oct 2026 - CI & releases** - Every pull request now runs the full lint and test suite on **GitHub Actions**: dependency bumps merged on GitHub had been skipping the git hooks and reaching production untested, and the first runs turned up e2e tests that passed on one machine only. Publishing a GitHub Release builds both Docker images in CI and pushes them to Docker Hub tagged with their commit, in place of building and pushing them by hand.
 - **Nov 2026 - Node.js** - **Node.js upgraded 24 → 26 LTS** across the dev environment, CI, the `engines` fields and the Docker images, with `@types/node` moved to the matching major. The Vitest workers run with Node's built-in Web Storage off, since its `localStorage` shadows jsdom's working one.
 - **Nov 2026 - video sections** - Video sections play again: a YouTube link had been stored as a player page and put in a `<video>`, which only plays files, so every one showed an empty player. A post now builds the player for **YouTube, Vimeo, Twitch, Streamable, Rutube and VK Video** links when it is drawn, which mends the posts already written, and plays `.mp4`, `.webm`, `.mov` and `.ogv` files directly.
+- **Dec 2026 - ignored tags** - Accounts can ignore tags from a post's tag menu and manage them in Settings, hiding every post carrying one from all lists and direct post views for that user. The exclusion composes with search, subscriptions and pagination, while following and ignoring remain independent preferences.
 
 </details>
 

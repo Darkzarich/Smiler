@@ -48,6 +48,7 @@ export type UpdateUserTemplateResponse = GetUserTemplateResponse;
 
 export interface GetCurrentUserSettings {
   tags: string[];
+  tagsIgnored: string[];
   authors: Pick<GetUserProfileResponse, 'login' | 'avatar' | '_id'>[];
   bio: string;
   avatar: string;

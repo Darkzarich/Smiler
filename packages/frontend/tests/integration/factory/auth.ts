@@ -28,6 +28,7 @@ export default function createRandomAuth(
           'fish',
           'fox',
         ]),
+        tagsIgnored: [],
         login: faker.internet.username(),
         _id: faker.string.uuid(),
         rating: faker.number.int({ min: 0, max: 5 }),

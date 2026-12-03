@@ -33,7 +33,11 @@ describe('GET /users/me/settings', () => {
     );
 
     await UserModel.findByIdAndUpdate(currentUser._id, {
-      $push: { tagsFollowed: 'test-tag', usersFollowed: currentUser._id },
+      $push: {
+        tagsFollowed: 'test-tag',
+        tagsIgnored: 'ignored-tag',
+        usersFollowed: currentUser._id,
+      },
       $set: { bio: 'test-bio', avatar: 'test-avatar' },
     });
 
@@ -45,6 +49,7 @@ describe('GET /users/me/settings', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       tags: ['test-tag'],
+      tagsIgnored: ['ignored-tag'],
       authors: [
         {
           _id: currentUser._id,

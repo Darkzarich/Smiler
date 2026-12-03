@@ -27,6 +27,7 @@
           :collapsible="false"
           title-tag="h1"
           @deleted="router.push({ name: 'Home' })"
+          @ignored="loadFailure = 'not-found'"
         />
       </div>
 
@@ -86,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeMount, ref, useTemplateRef } from 'vue';
+import { nextTick, onBeforeMount, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import { isNotFoundError } from '@/api/ApiClient';
@@ -115,6 +116,18 @@ const post = ref<postTypes.Post | null>(null);
 const loadFailure = ref<'not-found' | 'failed' | null>(null);
 
 const isFetchingPost = ref(false);
+
+const isPostIgnored = (candidate: postTypes.Post) =>
+  candidate.tags.some((tag) => userStore.isTagIgnored[tag]);
+
+watch(
+  () => userStore.userId,
+  () => {
+    if (post.value && isPostIgnored(post.value)) {
+      loadFailure.value = 'not-found';
+    }
+  },
+);
 
 const comments = ref<commentTypes.Comment[]>([]);
 
@@ -196,7 +209,11 @@ const fetchPostBySlug = async () => {
     );
 
     post.value = fetchedPost;
-    loadFailure.value = null;
+    loadFailure.value = isPostIgnored(fetchedPost) ? 'not-found' : null;
+
+    if (loadFailure.value) {
+      return;
+    }
 
     window.document.title = `${post.value?.title} | Smiler`;
 

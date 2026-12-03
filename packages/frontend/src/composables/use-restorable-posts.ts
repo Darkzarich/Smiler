@@ -11,6 +11,10 @@ import {
 interface Snapshot {
   posts: postTypes.Post[];
   state: Record<string, unknown>;
+  ignoredTagState: {
+    userId: string | undefined;
+    tags: string[];
+  };
   /** A post on screen, and where its top was */
   anchor: { id: string; top: number } | null;
 }
@@ -53,11 +57,17 @@ function findAnchorPost() {
 export function useRestorablePosts(
   posts: Ref<postTypes.Post[]>,
   state: Record<string, Ref<unknown>>,
+  refresh: () => void,
 ) {
   const route = useRoute();
   const userStore = useUserStore();
 
   let key = entryKey(route.fullPath);
+
+  const currentIgnoredTagState = () => ({
+    userId: userStore.userId,
+    tags: [...(userStore.user?.tagsIgnored ?? [])],
+  });
 
   // A link from one profile to another keeps the component on a new entry
   watch(
@@ -67,6 +77,13 @@ export function useRestorablePosts(
     },
   );
 
+  watch(currentIgnoredTagState, () => {
+    posts.value = posts.value.filter(
+      (post) => !post.tags.some((tag) => userStore.isTagIgnored[tag]),
+    );
+    refresh();
+  });
+
   function save() {
     snapshots.delete(key);
     snapshots.set(key, {
@@ -74,6 +91,7 @@ export function useRestorablePosts(
       state: Object.fromEntries(
         Object.entries(state).map(([name, value]) => [name, value.value]),
       ),
+      ignoredTagState: currentIgnoredTagState(),
       anchor: findAnchorPost(),
     });
 
@@ -126,6 +144,19 @@ export function useRestorablePosts(
     const snapshot = isHistoryTraversal() ? snapshots.get(key) : undefined;
 
     if (!snapshot) {
+      return false;
+    }
+
+    const ignoredTagState = currentIgnoredTagState();
+    const savedState = snapshot.ignoredTagState;
+
+    if (
+      savedState.userId !== ignoredTagState.userId ||
+      savedState.tags.length !== ignoredTagState.tags.length ||
+      savedState.tags.some((tag, index) => tag !== ignoredTagState.tags[index])
+    ) {
+      snapshots.delete(key);
+
       return false;
     }
 

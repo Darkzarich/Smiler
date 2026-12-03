@@ -86,6 +86,7 @@ const signedInStateSchema = z.object({
   avatar: z.string(),
   email: z.string(),
   tagsFollowed: z.array(z.string()),
+  tagsIgnored: z.array(z.string()),
   followersAmount: z.number(),
   autoplayVideos: z
     .boolean()

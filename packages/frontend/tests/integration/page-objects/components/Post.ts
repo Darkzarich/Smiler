@@ -82,6 +82,14 @@ export default class Post extends AbstractComponent {
     return this.findContextMenuOption('Unfollow tag');
   }
 
+  getIgnoreTagBtn() {
+    return this.findContextMenuOption('Ignore tag');
+  }
+
+  getUnignoreTagBtn() {
+    return this.findContextMenuOption('Unignore tag');
+  }
+
   getSearchTagBtn() {
     return this.findContextMenuOption('Search tag');
   }
@@ -144,6 +152,16 @@ export default class Post extends AbstractComponent {
   async unfollowTag(postId = '', tag = '') {
     await this.clickTag(postId, tag);
     await this.getUnfollowTagBtn().click();
+  }
+
+  async ignoreTag(postId = '', tag = '') {
+    await this.clickTag(postId, tag);
+    await this.getIgnoreTagBtn().click();
+  }
+
+  async unignoreTag(postId = '', tag = '') {
+    await this.clickTag(postId, tag);
+    await this.getUnignoreTagBtn().click();
   }
 
   async searchTag(postId = '', tag = '') {

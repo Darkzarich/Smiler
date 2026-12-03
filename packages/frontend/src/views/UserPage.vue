@@ -70,11 +70,15 @@ const { run: fetchLatestPosts, isPending: isLoading } = useLatestRequest();
 const nextCursor = ref<string | null>(null);
 const hasNextPage = ref(false);
 
-const { restore } = useRestorablePosts(posts, {
-  user,
-  nextCursor,
-  hasNextPage,
-});
+const { restore } = useRestorablePosts(
+  posts,
+  {
+    user,
+    nextCursor,
+    hasNextPage,
+  },
+  refreshPosts,
+);
 
 /** Resolves to `false` when the profile failed or another one was asked for in the meantime */
 const handleFetchUser = async (login: string) => {
@@ -130,6 +134,12 @@ const handleFetchPosts = async ({ isCombine = false } = {}) => {
     posts.value = data.posts;
   }
 };
+
+function refreshPosts() {
+  nextCursor.value = null;
+  hasNextPage.value = false;
+  handleFetchPosts();
+}
 
 const handleNextPage = () => {
   handleFetchPosts({ isCombine: true });

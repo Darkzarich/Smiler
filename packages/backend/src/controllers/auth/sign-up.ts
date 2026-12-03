@@ -39,6 +39,7 @@ export async function signUp(
       avatar: newUser.avatar,
       email: newUser.email,
       tagsFollowed: newUser.tagsFollowed,
+      tagsIgnored: newUser.tagsIgnored,
       followersAmount: newUser.followersAmount,
       autoplayVideos: newUser.autoplayVideos ?? true,
     });

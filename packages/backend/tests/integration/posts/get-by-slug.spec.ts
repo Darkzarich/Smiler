@@ -83,4 +83,23 @@ describe('GET /posts/:slug', () => {
       negative: true,
     });
   });
+
+  it('Should return status 404 if the post has a tag ignored by the current user', async () => {
+    const { currentUser, sessionCookie, csrfToken } = await signUpRequest(
+      global.app,
+    );
+    const post = await PostModel.create(generateRandomPost());
+
+    await UserModel.findByIdAndUpdate(currentUser._id, {
+      $set: { tagsIgnored: [post.tags[0]] },
+    });
+
+    const response = await request(global.app)
+      .get(`/api/posts/${post.slug}`)
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.message).toBe(ERRORS.POST_NOT_FOUND);
+  });
 });

@@ -79,6 +79,9 @@ export const userSettingsSchema = apiSchema(
   z.object({
     authors: z.array(authorSchema).describe('The users being followed'),
     tags: z.array(z.string()).describe('The tags being followed'),
+    tagsIgnored: z
+      .array(z.string())
+      .describe('The tags whose posts are hidden from the current user'),
     bio: z.string(),
     avatar: z.string(),
     autoplayVideos: z.boolean(),

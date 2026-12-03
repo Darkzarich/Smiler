@@ -1025,6 +1025,13 @@ test.describe('Post votes', () => {
     );
 
     await Menu.openIfMobile();
+    // The reconciliation request after logout is anonymous too
+    Api.routes.posts.getToday.mock({
+      body: {
+        hasNextPage: false,
+        posts: [{ ...post1, rated: { isRated: false } }],
+      },
+    });
     await CurrentUser.clickLogoutBtn();
 
     await expect(Post.getUpvoteBtnById(post1._id)).toHaveAttribute(

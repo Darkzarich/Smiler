@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import AbstractComponent from './AbstractComponent';
 import ConfirmModal from './ConfirmModal';
 
@@ -106,9 +106,22 @@ export default class Comments extends AbstractComponent {
     const collapsed = this.page.locator(
       '[data-testid$="-replies-toggle"][aria-expanded="false"]',
     );
+    const comments = this.page.locator('.comment-item');
+
+    await expect(comments.first()).toBeVisible();
 
     while ((await collapsed.count()) > 0) {
-      await collapsed.first().click();
+      const before = await comments.count();
+      const toggle = collapsed.first();
+      const testId = await toggle.getAttribute('data-testid');
+
+      await toggle.click();
+      await expect(this.page.getByTestId(testId!)).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      // The next level of toggles only exists once its comments have rendered
+      await expect.poll(() => comments.count()).toBeGreaterThan(before);
     }
   }
 

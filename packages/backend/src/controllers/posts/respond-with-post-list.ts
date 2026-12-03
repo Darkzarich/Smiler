@@ -12,6 +12,7 @@ import {
 } from '@utils/pagination';
 import type { ApiResponse } from '@libs/api-router';
 import type { cursorPostListSchema } from '@validators/posts';
+import { getIgnoredTags } from './get-ignored-tags';
 
 interface PostListOptions {
   query?: RootFilterQuery<Post>;
@@ -33,9 +34,19 @@ export async function respondWithPostList<Query extends CursorPaginationQuery>(
   const { limit, offset, cursor } = req.query;
 
   const { userId } = req.session;
+  const ignoredTags = await getIgnoredTags(req);
+  const filters: RootFilterQuery<Post>[] = [query];
+
+  if (ignoredTags.length > 0) {
+    filters.push({ tags: { $nin: ignoredTags } });
+  }
+
+  if (cursor) {
+    filters.push(toCursorFilter(cursor));
+  }
 
   const foundPosts = await PostModel.find(
-    cursor ? { $and: [query, toCursorFilter(cursor)] } : query,
+    filters.length === 1 ? query : { $and: filters },
   )
     // The `_id` tiebreak keeps the order total, which is what makes a cursor
     // over `createdAt` land on exactly one boundary.

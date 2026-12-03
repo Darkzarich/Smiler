@@ -55,12 +55,22 @@ export default class SettingsPage extends AbstractPage {
     return this.page.getByTestId(`user-settings-tags-${tag}`);
   }
 
+  getIgnoredTagByText(tag = '') {
+    return this.page.getByTestId(`user-settings-ignored-tags-${tag}`);
+  }
+
   async unfollowAuthor(id = '') {
     await this.page.getByTestId(`user-settings-author-${id}-unfollow`).click();
   }
 
   async unfollowTag(tag = '') {
     await this.page.getByTestId(`user-settings-tag-${tag}-unfollow`).click();
+  }
+
+  async unignoreTag(tag = '') {
+    await this.page
+      .getByTestId(`user-settings-ignored-tag-${tag}-unignore`)
+      .click();
   }
 
   async submitBio() {

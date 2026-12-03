@@ -12,6 +12,7 @@ const author2 = createRandomProfile();
 
 const authors = [author1, author2];
 const tags = ['tag1', 'tag2', 'tag3'];
+const ignoredTags = ['ignored1', 'ignored2'];
 
 test.beforeEach(async ({ Api }) => {
   Api.routes.auth.getAuth.mock({
@@ -22,6 +23,7 @@ test.beforeEach(async ({ Api }) => {
     body: {
       authors,
       tags,
+      tagsIgnored: ignoredTags,
       bio: '',
       avatar: '',
       autoplayVideos: true,
@@ -91,6 +93,7 @@ test('Shows empty list of authors and tags if the user is not following any', as
     body: {
       authors: [],
       tags: [],
+      tagsIgnored: [],
       bio: '',
       avatar: '',
       autoplayVideos: true,
@@ -157,6 +160,7 @@ test('Shows current bio and avatar', async ({ Api, SettingsPage }) => {
     body: {
       authors: [],
       tags: [],
+      tagsIgnored: [],
       bio: 'test bio',
       avatar: '/uploads/user-id/stored-avatar.jpg',
     },
@@ -381,6 +385,7 @@ test("Removes current user's avatar", async ({
     body: {
       authors: [],
       tags: [],
+      tagsIgnored: [],
       bio: '',
       avatar: '/uploads/user-id/stored-avatar.jpg',
     },

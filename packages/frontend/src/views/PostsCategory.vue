@@ -93,11 +93,15 @@ const curPage = ref(0);
 const nextCursor = ref<string | null>(null);
 const hasNextPage = ref(false);
 
-const { restore } = useRestorablePosts(posts, {
-  curPage,
-  nextCursor,
-  hasNextPage,
-});
+const { restore } = useRestorablePosts(
+  posts,
+  {
+    curPage,
+    nextCursor,
+    hasNextPage,
+  },
+  fetchFirstPage,
+);
 
 /** Sorted by the date of creation, so they page by cursor: an offset would
  * repeat posts that new ones had pushed down between two pages. */
@@ -173,6 +177,13 @@ const fetchPosts = async ({ isCombine = false } = {}) => {
   }
 };
 
+function fetchFirstPage() {
+  curPage.value = 0;
+  nextCursor.value = null;
+  hasNextPage.value = false;
+  fetchPosts();
+}
+
 const handleNextPage = () => {
   curPage.value = curPage.value + 1;
   fetchPosts({ isCombine: true });
@@ -182,16 +193,13 @@ watch(
   () => route.name,
   () => {
     posts.value = [];
-    curPage.value = 0;
-    nextCursor.value = null;
-    hasNextPage.value = false;
-    fetchPosts();
+    fetchFirstPage();
   },
 );
 
 onBeforeMount(() => {
   if (!restore()) {
-    fetchPosts();
+    fetchFirstPage();
   }
 });
 </script>
