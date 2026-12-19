@@ -17,7 +17,6 @@ import {
   isCastError,
   isValidationError,
 } from '@utils/check-mongo-db-error';
-import { csrfProtectionMiddleware } from '@middlewares/csrf';
 import { captureRouteBaseUrl, getRouteTemplate } from '@utils/route-template';
 import usersRouter from '@routes/api/users';
 import authRouter from '@routes/api/auth';
@@ -26,8 +25,6 @@ import commentsRouter from '@routes/api/comments';
 import tagsRouter from '@routes/api/tags';
 
 const router = express.Router();
-
-router.use(csrfProtectionMiddleware);
 
 // `captureRouteBaseUrl` goes first in each mount so that the route a request
 // matched survives into the logs even when the request never reaches its

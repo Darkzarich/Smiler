@@ -107,4 +107,36 @@ describe('CSRF protection', () => {
     expect(response.status).toBe(200);
     expect(response.body._id).toBe(currentUser._id);
   });
+
+  it.each(['/api/auth/signin/', '/api/auth/SIGNIN', '/api/auth/SignIn/'])(
+    'Rejects sign-in at %s without a CSRF token',
+    async (path) => {
+      await signUpRequest(global.app);
+
+      const response = await request(global.app).post(path).send({
+        email: 'test-user@test.com',
+        password: '123456',
+      });
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe(CSRF_ERROR_CODE);
+      expect(response.body.error.message).toBe(ERRORS.CSRF_INVALID);
+    },
+  );
+
+  it.each(['/api/auth/signup/', '/api/auth/SIGNUP', '/api/auth/SignUp/'])(
+    'Rejects sign-up at %s without a CSRF token',
+    async (path) => {
+      const response = await request(global.app).post(path).send({
+        login: 'newUser',
+        email: 'new-user@test.com',
+        password: '123456',
+        confirm: '123456',
+      });
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe(CSRF_ERROR_CODE);
+      expect(response.body.error.message).toBe(ERRORS.CSRF_INVALID);
+    },
+  );
 });

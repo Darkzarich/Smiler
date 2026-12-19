@@ -8,12 +8,6 @@ const CSRF_HEADER = 'x-csrf-token';
 export const CSRF_ERROR_CODE = 'CSRF_INVALID';
 const CSRF_TOKEN_BYTES = 32;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const AUTH_TOKEN_REQUIRED_PATHS = new Set([
-  '/auth/signin',
-  '/auth/signup',
-  '/api/auth/signin',
-  '/api/auth/signup',
-]);
 
 export function createCsrfToken() {
   return crypto.randomBytes(CSRF_TOKEN_BYTES).toString('hex');
@@ -25,16 +19,6 @@ export function getOrCreateCsrfToken(req: Request) {
   }
 
   return req.session.csrfToken;
-}
-
-function shouldRequireCsrfToken(req: Request) {
-  const originalPath = req.originalUrl.split('?')[0];
-
-  return Boolean(
-    req.session?.userId ||
-      AUTH_TOKEN_REQUIRED_PATHS.has(req.path) ||
-      AUTH_TOKEN_REQUIRED_PATHS.has(originalPath),
-  );
 }
 
 function getHeaderValue(req: Request, header: string) {
@@ -100,12 +84,6 @@ export function csrfProtectionMiddleware(
   next: NextFunction,
 ) {
   if (SAFE_METHODS.has(req.method)) {
-    next();
-
-    return;
-  }
-
-  if (!shouldRequireCsrfToken(req)) {
     next();
 
     return;
