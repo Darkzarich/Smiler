@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import Config from '@config/index';
 import authRequiredMiddleware from '@middlewares/auth-required';
 import { checkResponse } from '@middlewares/check-response';
+import { csrfProtectionMiddleware } from '@middlewares/csrf';
 import { validateRequest } from '@middlewares/validate';
 import { asyncControllerErrorHandler } from '@utils/async-controller-error-handler';
 import type { JsonSchema } from '@libs/openapi/registry';
@@ -118,13 +119,18 @@ function toOpenApiPath(prefix: string, path: string) {
   return full.length > 1 && full.endsWith('/') ? full.slice(0, -1) : full;
 }
 
-function toSecurity(
+function requiresCsrf(
   method: HttpMethod,
-  { auth = false, csrf = auth && method !== 'get' }: RouteConfig<any, any>,
+  { auth = false, csrf }: RouteConfig<any, any>,
 ) {
+  return csrf ?? (auth && method !== 'get');
+}
+
+function toSecurity(method: HttpMethod, config: RouteConfig<any, any>) {
+  const { auth = false } = config;
   const schemes: Record<string, string[]> = {
     ...(auth && { cookieAuth: [] }),
-    ...(csrf && { csrfToken: [] }),
+    ...(requiresCsrf(method, config) && { csrfToken: [] }),
   };
 
   return Object.keys(schemes).length > 0 ? [schemes] : [];
@@ -170,6 +176,7 @@ export function createApiRouter({
     });
 
     const successSchema = (config.responses as Responses)[200]?.schema;
+    const csrfRequired = requiresCsrf(method, config);
 
     // `method` is one of the four literals above, not anything a request
     // carries.
@@ -177,6 +184,7 @@ export function createApiRouter({
     router[method](
       config.path,
       ...(config.auth ? [authRequiredMiddleware] : []),
+      ...(csrfRequired ? [csrfProtectionMiddleware] : []),
       config.rateLimiter,
       ...(config.request ? [validateRequest(config.request)] : []),
       ...(Config.IS_JEST && successSchema
