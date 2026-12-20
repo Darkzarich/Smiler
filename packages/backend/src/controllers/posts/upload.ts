@@ -1,15 +1,18 @@
 import type { Request, NextFunction } from 'express';
-import multer from 'multer';
 import { randomUUID } from 'crypto';
 import { join } from 'path';
 import { mkdir } from 'fs/promises';
 import DiskStorage from '@libs/DiskStorage';
 import { createSharp, isAllowedImageMetadata } from '@libs/image';
+import {
+  assertUploadRequestSize,
+  createUploadMulter,
+  mapUploadError,
+} from '@libs/multipart-upload';
 import { UserModel } from '@models/User';
 import { POST_SECTION_TYPES } from '@models/Post';
 import {
   POST_SECTIONS_MAX,
-  POST_MAX_UPLOAD_IMAGE_SIZE,
   POST_MAX_IMAGE_HEIGHT,
   POST_MAX_IMAGE_WIDTH,
   BASE_UPLOAD_FOLDER,
@@ -29,7 +32,7 @@ import type { postPictureSectionSchema } from '@validators/posts';
 
 const ALLOWED_UPLOAD_MIME_TYPES = new Set(ALLOWED_PICTURE_MIME_TYPES);
 
-const postMulter = multer({
+const postMulter = createUploadMulter({
   storage: new DiskStorage({
     destination(req) {
       return {
@@ -74,10 +77,6 @@ const postMulter = multer({
       };
     },
   }),
-  limits: {
-    fieldSize: POST_MAX_UPLOAD_IMAGE_SIZE,
-    fileSize: POST_MAX_UPLOAD_IMAGE_SIZE,
-  },
   fileFilter: (_, file, callback) => {
     if (!ALLOWED_UPLOAD_MIME_TYPES.has(file.mimetype)) {
       callback(new ValidationError(ERRORS.POST_INVALID_ATTACHMENT_EXTENSION));
@@ -95,6 +94,8 @@ export async function upload(
   res: ApiResponse<typeof postPictureSectionSchema>,
   next: NextFunction,
 ) {
+  assertUploadRequestSize(req);
+
   const { userId } = req.session;
 
   const user = await UserModel.findById(userId).select('template').lean();
@@ -117,16 +118,7 @@ export async function upload(
   // Initiate the upload with multer middleware but calling it as a function
   postMulter(req, res, async (error) => {
     if (error) {
-      if (error.code === 'LIMIT_FILE_SIZE') {
-        next(
-          new ContentTooLargeError(ERRORS.POST_MAX_UPLOAD_IMAGE_SIZE_EXCEEDED),
-        );
-
-        return;
-      }
-
-      // Some unknown error
-      next(error);
+      next(mapUploadError(error));
 
       return;
     }

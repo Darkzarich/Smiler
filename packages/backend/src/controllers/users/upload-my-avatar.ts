@@ -3,16 +3,14 @@ import multer from 'multer';
 import {
   ALLOWED_PICTURE_MIME_TYPES,
   BASE_UPLOAD_FOLDER,
-  POST_MAX_UPLOAD_IMAGE_SIZE,
   USER_AVATAR_SIZE,
 } from '@constants/index';
+import { AppError, ERRORS, NotFoundError, ValidationError } from '@errors';
 import {
-  AppError,
-  ContentTooLargeError,
-  ERRORS,
-  NotFoundError,
-  ValidationError,
-} from '@errors';
+  assertUploadRequestSize,
+  createUploadMulter,
+  mapUploadError,
+} from '@libs/multipart-upload';
 import { saveUserImage } from '@libs/save-user-image';
 import { UserModel } from '@models/User';
 import { removeFileByPath } from '@utils/remove-file-by-path';
@@ -24,11 +22,8 @@ const ALLOWED_UPLOAD_MIME_TYPES = new Set(ALLOWED_PICTURE_MIME_TYPES);
 
 // In memory: `saveUserImage` re-encodes the file anyway, so there is nothing to
 // write before it has looked at the bytes.
-const avatarMulter = multer({
+const avatarMulter = createUploadMulter({
   storage: multer.memoryStorage(),
-  limits: {
-    fileSize: POST_MAX_UPLOAD_IMAGE_SIZE,
-  },
   fileFilter: (_, file, callback) => {
     if (!ALLOWED_UPLOAD_MIME_TYPES.has(file.mimetype)) {
       callback(new ValidationError(ERRORS.POST_INVALID_ATTACHMENT_EXTENSION));
@@ -51,6 +46,8 @@ export async function uploadMyAvatar(
   res: ApiResponse<typeof avatarResponseSchema>,
   next: NextFunction,
 ) {
+  assertUploadRequestSize(req);
+
   const { userId } = req.session;
   const user = await UserModel.findById(userId).select('avatar').lean();
 
@@ -60,15 +57,7 @@ export async function uploadMyAvatar(
 
   avatarMulter(req, res, async (error) => {
     if (error) {
-      if (error.code === 'LIMIT_FILE_SIZE') {
-        next(
-          new ContentTooLargeError(ERRORS.POST_MAX_UPLOAD_IMAGE_SIZE_EXCEEDED),
-        );
-
-        return;
-      }
-
-      next(error);
+      next(mapUploadError(error));
 
       return;
     }

@@ -200,8 +200,11 @@ api.post({
       schema: postPictureSectionSchema,
     },
     404: { description: 'The session points at a user that no longer exists' },
-    413: { description: 'The picture is larger than the upload limit' },
-    422: { description: 'The file is not a picture of a supported type' },
+    413: { description: 'The upload is larger than the limit' },
+    422: {
+      description:
+        'The upload form is malformed or the file is not a supported picture',
+    },
   },
   handler: upload,
 });

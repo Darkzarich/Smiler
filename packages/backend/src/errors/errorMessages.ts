@@ -98,6 +98,9 @@ export const ERRORS = {
   POST_SEARCH_INVALID_DATE: 'Invalid date',
   POST_INVALID_ATTACHMENT_EXTENSION:
     'Invalid image attachment. Only jpg, jpeg, png, gif, webp, and avif are allowed.',
+  POST_INVALID_ATTACHMENT_FORM:
+    'The upload must contain one picture and no other fields.',
+  UPLOAD_REQUEST_TOO_LARGE: 'The upload request is too large',
 
   EXTERNAL_IMAGE_URL_REQUIRED: 'An image url is required',
   EXTERNAL_IMAGE_URL_INVALID:
