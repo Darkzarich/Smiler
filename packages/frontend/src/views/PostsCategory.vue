@@ -3,7 +3,9 @@
     :posts="posts"
     :is-loading="isFetching"
     :has-next-page="hasNextPage"
+    :has-error="loadFailure !== null"
     @fetch-more="handleNextPage"
+    @retry="retry"
   >
     <template #no-content>
       <EmptyState
@@ -92,6 +94,7 @@ const { run: fetchLatest, isPending: isFetching } = useLatestRequest();
 const curPage = ref(0);
 const nextCursor = ref<string | null>(null);
 const hasNextPage = ref(false);
+const loadFailure = ref<'initial' | 'more' | null>(null);
 
 const { restore } = useRestorablePosts(
   posts,
@@ -139,54 +142,75 @@ const fetchPosts = async ({ isCombine = false } = {}) => {
   if (isCursorPagedRoute(routeName)) {
     const cursor = isCombine ? nextCursor.value : null;
 
-    const data = await fetchLatest((signal) =>
-      cursorPagedRequests[routeName](
-        { limit: consts.POSTS_INITIAL_COUNT, ...(cursor && { cursor }) },
-        { signal },
-      ),
-    );
+    try {
+      const data = await fetchLatest((signal) =>
+        cursorPagedRequests[routeName](
+          { limit: consts.POSTS_INITIAL_COUNT, ...(cursor && { cursor }) },
+          { signal },
+        ),
+      );
 
-    if (!data) {
-      return;
+      if (!data) {
+        return;
+      }
+
+      nextCursor.value = data.nextCursor;
+      hasNextPage.value = data.hasNextPage;
+      posts.value = isCombine ? posts.value.concat(data.posts) : data.posts;
+      loadFailure.value = null;
+    } catch {
+      loadFailure.value = isCombine ? 'more' : 'initial';
     }
-
-    nextCursor.value = data.nextCursor;
-    hasNextPage.value = data.hasNextPage;
-    posts.value = isCombine ? posts.value.concat(data.posts) : data.posts;
 
     return;
   }
 
   if (isOffsetPagedRoute(routeName)) {
-    const data = await fetchLatest((signal) =>
-      offsetPagedRequests[routeName](
-        {
-          limit: consts.POSTS_INITIAL_COUNT,
-          offset: curPage.value * consts.POSTS_INITIAL_COUNT,
-        },
-        { signal },
-      ),
-    );
+    const page = isCombine ? curPage.value + 1 : curPage.value;
 
-    if (!data) {
-      return;
+    try {
+      const data = await fetchLatest((signal) =>
+        offsetPagedRequests[routeName](
+          {
+            limit: consts.POSTS_INITIAL_COUNT,
+            offset: page * consts.POSTS_INITIAL_COUNT,
+          },
+          { signal },
+        ),
+      );
+
+      if (!data) {
+        return;
+      }
+
+      curPage.value = page;
+      hasNextPage.value = data.hasNextPage;
+      posts.value = isCombine ? posts.value.concat(data.posts) : data.posts;
+      loadFailure.value = null;
+    } catch {
+      loadFailure.value = isCombine ? 'more' : 'initial';
     }
-
-    hasNextPage.value = data.hasNextPage;
-    posts.value = isCombine ? posts.value.concat(data.posts) : data.posts;
   }
 };
 
 function fetchFirstPage() {
+  loadFailure.value = null;
   curPage.value = 0;
   nextCursor.value = null;
   hasNextPage.value = false;
-  fetchPosts();
+  void fetchPosts();
 }
 
 const handleNextPage = () => {
-  curPage.value = curPage.value + 1;
-  fetchPosts({ isCombine: true });
+  void fetchPosts({ isCombine: true });
+};
+
+const retry = () => {
+  if (loadFailure.value === 'more') {
+    void fetchPosts({ isCombine: true });
+  } else {
+    fetchFirstPage();
+  }
 };
 
 watch(

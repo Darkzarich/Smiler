@@ -98,6 +98,14 @@ export default class Post extends AbstractComponent {
     return this.page.getByTestId('no-content');
   }
 
+  getPostsError() {
+    return this.page.getByTestId('posts-error');
+  }
+
+  getPostsRetryButton() {
+    return this.page.getByTestId('posts-retry');
+  }
+
   getNoMoreContentText() {
     return this.page.getByTestId('no-more-content');
   }
