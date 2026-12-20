@@ -125,7 +125,7 @@ const handleFetchPosts = async ({ isCombine = false } = {}) => {
           limit: consts.POSTS_INITIAL_COUNT,
           ...(cursor && { cursor }),
         },
-        { signal },
+        { signal, notifyOnError: false },
       ),
     );
 

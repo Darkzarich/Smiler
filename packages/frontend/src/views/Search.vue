@@ -91,7 +91,7 @@ const fetchPosts = async ({ isCombine = false } = {}) => {
           offset: page * consts.POSTS_INITIAL_COUNT,
           ...filter.value,
         },
-        { signal },
+        { signal, notifyOnError: false },
       ),
     );
 

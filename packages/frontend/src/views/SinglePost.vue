@@ -193,11 +193,14 @@ const isFetchingMoreComments = ref(false);
 const commentList = useTemplateRef('commentList');
 
 const getCommentsPage = (postId: string, page: number) =>
-  api.comments.getComments({
-    limit: consts.COMMENTS_INITIAL_COUNT,
-    post: postId,
-    offset: page * consts.COMMENTS_INITIAL_COUNT,
-  });
+  api.comments.getComments(
+    {
+      limit: consts.COMMENTS_INITIAL_COUNT,
+      post: postId,
+      offset: page * consts.COMMENTS_INITIAL_COUNT,
+    },
+    { notifyOnError: false },
+  );
 
 const fetchComments = async () => {
   if (!post.value) {
