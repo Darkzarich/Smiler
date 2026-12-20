@@ -82,6 +82,10 @@ function parseIpv6(address: string) {
   return [...headGroups, ...new Array<number>(omitted).fill(0), ...tailGroups];
 }
 
+function ipv4FromGroups(high: number, low: number) {
+  return [Math.floor(high / 256), high % 256, Math.floor(low / 256), low % 256];
+}
+
 function isPrivateIpv6(groups: number[]) {
   const leadingZeroes = groups.slice(0, 5).every((group) => group === 0);
 
@@ -92,12 +96,35 @@ function isPrivateIpv6(groups: number[]) {
 
   // ::ffff:a.b.c.d IPv4-mapped and ::a.b.c.d IPv4-compatible
   if (leadingZeroes && (groups[5] === 0xffff || groups[5] === 0)) {
-    return isPrivateIpv4([
-      Math.floor(groups[6] / 256),
-      groups[6] % 256,
-      Math.floor(groups[7] / 256),
-      groups[7] % 256,
-    ]);
+    return isPrivateIpv4(ipv4FromGroups(groups[6], groups[7]));
+  }
+
+  // ::ffff:0:a.b.c.d IPv4-translated
+  if (
+    groups.slice(0, 4).every((group) => group === 0) &&
+    groups[4] === 0xffff &&
+    groups[5] === 0
+  ) {
+    return isPrivateIpv4(ipv4FromGroups(groups[6], groups[7]));
+  }
+
+  // 64:ff9b::/96 NAT64 well-known prefix with an embedded IPv4 address
+  if (
+    groups[0] === 0x64 &&
+    groups[1] === 0xff9b &&
+    groups.slice(2, 6).every((group) => group === 0)
+  ) {
+    return isPrivateIpv4(ipv4FromGroups(groups[6], groups[7]));
+  }
+
+  // 64:ff9b:1::/48 NAT64 local-use prefix
+  if (groups[0] === 0x64 && groups[1] === 0xff9b && groups[2] === 1) {
+    return true;
+  }
+
+  // 2002::/16 6to4 with an embedded IPv4 address
+  if (groups[0] === 0x2002) {
+    return isPrivateIpv4(ipv4FromGroups(groups[1], groups[2]));
   }
 
   // fc00::/7 unique local
@@ -106,7 +133,12 @@ function isPrivateIpv6(groups: number[]) {
   }
 
   // fe80::/10 link-local
-  return groups[0] >= 0xfe80 && groups[0] <= 0xfebf;
+  if (groups[0] >= 0xfe80 && groups[0] <= 0xfebf) {
+    return true;
+  }
+
+  // ff00::/8 multicast
+  return groups[0] >= 0xff00;
 }
 
 /** Whether a bare IP address — no brackets, as a DNS lookup returns it — sits
