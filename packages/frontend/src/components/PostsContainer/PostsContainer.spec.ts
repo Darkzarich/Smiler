@@ -3,6 +3,7 @@ import { shallowMount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import PostsContainer from './PostsContainer.vue';
 import Post from '@components/Post/Post.vue';
+import BaseButton from '@common/BaseButton.vue';
 import type { postTypes } from '@/api/posts';
 
 function buildPost(id: string, tags: string[]): postTypes.Post {
@@ -38,5 +39,26 @@ describe('PostsContainer ignored tags', () => {
     await wrapper.findAllComponents(Post)[0].vm.$emit('ignored', 'news');
 
     expect(posts.map((post) => post._id)).toEqual(['visible']);
+  });
+});
+
+describe('PostsContainer load errors', () => {
+  it('shows the error slot instead of empty content and emits retry', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const wrapper = shallowMount(PostsContainer, {
+      props: { posts: [], hasError: true },
+      slots: { error: '<p>Could not load posts</p>' },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.get('[data-testid="posts-error"]').text()).toContain(
+      'Could not load posts',
+    );
+    expect(wrapper.find('[data-testid="no-content"]').exists()).toBe(false);
+
+    await wrapper.findComponent(BaseButton).vm.$emit('click');
+
+    expect(wrapper.emitted('retry')).toHaveLength(1);
   });
 });

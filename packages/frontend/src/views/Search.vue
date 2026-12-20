@@ -9,7 +9,9 @@
       v-model:posts="posts"
       :is-loading="isLoading"
       :has-next-page="hasNextPage"
+      :has-error="loadFailure !== null"
       @fetch-more="handleNextPage"
+      @retry="retry"
     >
       <template #no-content>
         <EmptyState
@@ -63,6 +65,7 @@ const posts = ref<postTypes.Post[]>([]);
 
 const currentPage = ref(0);
 const hasNextPage = ref(false);
+const loadFailure = ref<'initial' | 'more' | null>(null);
 
 const { restore } = useRestorablePosts(
   posts,
@@ -78,33 +81,41 @@ const filter = ref<SearchFilter>(filterFromQuery(route.query));
  * @param {boolean=} options.isCombine - if true, posts are concatenated to the existing array
  */
 const fetchPosts = async ({ isCombine = false } = {}) => {
-  const data = await fetchLatest((signal) =>
-    api.posts.search(
-      {
-        limit: consts.POSTS_INITIAL_COUNT,
-        offset: currentPage.value * consts.POSTS_INITIAL_COUNT,
-        ...filter.value,
-      },
-      { signal },
-    ),
-  );
+  const page = isCombine ? currentPage.value + 1 : currentPage.value;
 
-  if (!data) {
-    return;
-  }
+  try {
+    const data = await fetchLatest((signal) =>
+      api.posts.search(
+        {
+          limit: consts.POSTS_INITIAL_COUNT,
+          offset: page * consts.POSTS_INITIAL_COUNT,
+          ...filter.value,
+        },
+        { signal },
+      ),
+    );
 
-  hasNextPage.value = data.hasNextPage;
+    if (!data) {
+      return;
+    }
 
-  if (isCombine) {
-    posts.value = posts.value.concat(data.posts);
-  } else {
-    posts.value = data.posts;
+    currentPage.value = page;
+    hasNextPage.value = data.hasNextPage;
+
+    if (isCombine) {
+      posts.value = posts.value.concat(data.posts);
+    } else {
+      posts.value = data.posts;
+    }
+
+    loadFailure.value = null;
+  } catch {
+    loadFailure.value = isCombine ? 'more' : 'initial';
   }
 };
 
 const handleNextPage = () => {
-  currentPage.value = currentPage.value + 1;
-  fetchPosts({ isCombine: true });
+  void fetchPosts({ isCombine: true });
 };
 
 const isAnyFilterActive = computed(() =>
@@ -112,9 +123,18 @@ const isAnyFilterActive = computed(() =>
 );
 
 const fetchFirstPage = () => {
+  loadFailure.value = null;
   currentPage.value = 0;
   hasNextPage.value = false;
-  fetchPosts();
+  void fetchPosts();
+};
+
+const retry = () => {
+  if (loadFailure.value === 'more') {
+    void fetchPosts({ isCombine: true });
+  } else {
+    fetchFirstPage();
+  }
 };
 
 function reconcileAccount() {
@@ -129,6 +149,10 @@ const showSearchFromRoute = () => {
   filter.value = filterFromQuery(route.query);
   // A page of the previous search must not land in a restored list either
   cancelFetch();
+  loadFailure.value = null;
+  posts.value = [];
+  currentPage.value = 0;
+  hasNextPage.value = false;
 
   if (isAnyFilterActive.value && !restore()) {
     fetchFirstPage();

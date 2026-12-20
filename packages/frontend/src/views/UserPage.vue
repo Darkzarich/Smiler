@@ -25,7 +25,9 @@
           v-model:posts="posts"
           :is-loading="isLoading"
           :has-next-page="hasNextPage"
+          :has-error="postsFailure !== null"
           @fetch-more="handleNextPage"
+          @retry="retryPosts"
         >
           <template #no-content>
             This author has not posted anything yet.
@@ -65,10 +67,15 @@ const user = ref<userTypes.GetUserProfileResponse | null>(null);
 const loadFailure = ref<'not-found' | 'failed' | null>(null);
 
 const { run: fetchLatestUser, isPending: isFetchingUser } = useLatestRequest();
-const { run: fetchLatestPosts, isPending: isLoading } = useLatestRequest();
+const {
+  run: fetchLatestPosts,
+  cancel: cancelLatestPosts,
+  isPending: isLoading,
+} = useLatestRequest();
 
 const nextCursor = ref<string | null>(null);
 const hasNextPage = ref(false);
+const postsFailure = ref<'initial' | 'more' | null>(null);
 
 const { restore } = useRestorablePosts(
   posts,
@@ -110,42 +117,64 @@ const handleFetchUser = async (login: string) => {
 const handleFetchPosts = async ({ isCombine = false } = {}) => {
   const cursor = isCombine ? nextCursor.value : null;
 
-  const data = await fetchLatestPosts((signal) =>
-    api.posts.getPostsByAuthor(
-      {
-        author: user.value?.login || (route.params.login as string),
-        limit: consts.POSTS_INITIAL_COUNT,
-        ...(cursor && { cursor }),
-      },
-      { signal },
-    ),
-  );
+  try {
+    const data = await fetchLatestPosts((signal) =>
+      api.posts.getPostsByAuthor(
+        {
+          author: user.value?.login || (route.params.login as string),
+          limit: consts.POSTS_INITIAL_COUNT,
+          ...(cursor && { cursor }),
+        },
+        { signal },
+      ),
+    );
 
-  if (!data) {
-    return;
-  }
+    if (!data) {
+      return;
+    }
 
-  nextCursor.value = data.nextCursor;
-  hasNextPage.value = data.hasNextPage;
+    nextCursor.value = data.nextCursor;
+    hasNextPage.value = data.hasNextPage;
 
-  if (isCombine) {
-    posts.value = posts.value.concat(data.posts);
-  } else {
-    posts.value = data.posts;
+    if (isCombine) {
+      posts.value = posts.value.concat(data.posts);
+    } else {
+      posts.value = data.posts;
+    }
+
+    postsFailure.value = null;
+  } catch {
+    postsFailure.value = isCombine ? 'more' : 'initial';
   }
 };
 
 function refreshPosts() {
+  postsFailure.value = null;
   nextCursor.value = null;
   hasNextPage.value = false;
-  handleFetchPosts();
+  void handleFetchPosts();
 }
 
 const handleNextPage = () => {
-  handleFetchPosts({ isCombine: true });
+  void handleFetchPosts({ isCombine: true });
+};
+
+const retryPosts = () => {
+  if (postsFailure.value === 'more') {
+    void handleFetchPosts({ isCombine: true });
+  } else {
+    refreshPosts();
+  }
 };
 
 const handleFetchAll = async (login: string) => {
+  cancelLatestPosts();
+  posts.value = [];
+  postsFailure.value = null;
+  nextCursor.value = null;
+  hasNextPage.value = false;
+  user.value = null;
+
   if (await handleFetchUser(login)) {
     await handleFetchPosts();
   }

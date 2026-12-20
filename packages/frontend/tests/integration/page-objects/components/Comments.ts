@@ -7,6 +7,10 @@ export default class Comments extends AbstractComponent {
   readonly newCommentFormEditor: Locator;
   readonly newCommentFormInput: Locator;
   readonly showMoreButton: Locator;
+  readonly loadError: Locator;
+  readonly loadRetryButton: Locator;
+  readonly moreError: Locator;
+  readonly moreRetryButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -17,6 +21,10 @@ export default class Comments extends AbstractComponent {
       'new-comment-form-editor-input',
     );
     this.showMoreButton = page.getByTestId('comments-show-more');
+    this.loadError = page.getByTestId('comments-load-error');
+    this.loadRetryButton = page.getByTestId('comments-retry');
+    this.moreError = page.getByTestId('comments-more-error');
+    this.moreRetryButton = page.getByTestId('comments-more-retry');
   }
 
   getCommentRatingById(commentId = '') {

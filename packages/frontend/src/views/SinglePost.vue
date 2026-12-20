@@ -32,37 +32,64 @@
       </div>
 
       <div id="comments" class="comments">
-        <NewCommentForm
-          v-if="!isFetchingComments"
-          :post-id="post._id"
-          :has-comments="comments.length > 0"
-          @new-comment="handleAddNewComment"
-        />
-
-        <div v-if="isFetchingComments" class="comments__loading">
-          <CircularLoader />
+        <div
+          v-if="commentsFailure === 'initial' && !isFetchingComments"
+          class="comments__error u-widget"
+          data-testid="comments-load-error"
+        >
+          <p class="comments__error-title">Comments could not be loaded</p>
+          <p class="comments__error-text">
+            Something went wrong on our side or with the connection. Please try
+            again in a moment.
+          </p>
+          <BaseButton
+            data-testid="comments-retry"
+            type="primary"
+            size="medium"
+            @click="fetchComments()"
+          >
+            Try again
+          </BaseButton>
         </div>
 
-        <CommentList
-          v-else-if="comments.length > 0"
-          ref="commentList"
-          :data="comments"
-          :indent-level="1"
-          :post-id="post._id"
-          :level="0"
-          :is-first="true"
-          @remove="incrementCommentCount(-1)"
-          @reply-created="incrementCommentCount(1)"
-        />
+        <template v-else>
+          <NewCommentForm
+            v-if="!isFetchingComments"
+            :post-id="post._id"
+            :has-comments="comments.length > 0"
+            @new-comment="handleAddNewComment"
+          />
 
-        <!-- Signed out, the guest card above already asks for the first comment -->
-        <div v-else-if="userStore.user" class="comments__no-comments u-widget">
-          It’s quiet here — be the first to leave a comment!
-        </div>
+          <div v-if="isFetchingComments" class="comments__loading">
+            <CircularLoader />
+          </div>
+
+          <CommentList
+            v-else-if="comments.length > 0"
+            ref="commentList"
+            :data="comments"
+            :indent-level="1"
+            :post-id="post._id"
+            :level="0"
+            :is-first="true"
+            @remove="incrementCommentCount(-1)"
+            @reply-created="incrementCommentCount(1)"
+          />
+
+          <!-- Signed out, the guest card above already asks for the first comment -->
+          <div
+            v-else-if="userStore.user"
+            class="comments__no-comments u-widget"
+          >
+            It’s quiet here — be the first to leave a comment!
+          </div>
+        </template>
       </div>
 
       <div
-        v-if="!isFetchingComments && hasCommentsNextPage"
+        v-if="
+          !isFetchingComments && hasCommentsNextPage && commentsFailure === null
+        "
         class="comments__show-more"
       >
         <BaseButton
@@ -77,7 +104,32 @@
       </div>
 
       <div
-        v-if="comments.length >= commentsInitialCount && !hasCommentsNextPage"
+        v-if="commentsFailure === 'more'"
+        class="comments__error comments__error--more u-widget"
+        data-testid="comments-more-error"
+      >
+        <p class="comments__error-title">More comments could not be loaded</p>
+        <p class="comments__error-text">
+          Something went wrong on our side or with the connection. Please try
+          again in a moment.
+        </p>
+        <BaseButton
+          data-testid="comments-more-retry"
+          type="primary"
+          size="medium"
+          :loading="isFetchingMoreComments"
+          @click="fetchMoreComments()"
+        >
+          Try again
+        </BaseButton>
+      </div>
+
+      <div
+        v-if="
+          comments.length >= commentsInitialCount &&
+          !hasCommentsNextPage &&
+          commentsFailure === null
+        "
         class="comments__no-more u-widget"
       >
         That's every comment.
@@ -133,6 +185,7 @@ const comments = ref<commentTypes.Comment[]>([]);
 
 const commentsCurrentPage = ref(0);
 const hasCommentsNextPage = ref(false);
+const commentsFailure = ref<'initial' | 'more' | null>(null);
 
 const isFetchingComments = ref(true);
 const isFetchingMoreComments = ref(false);
@@ -151,6 +204,8 @@ const fetchComments = async () => {
     return;
   }
 
+  commentsFailure.value = null;
+
   try {
     isFetchingComments.value = true;
 
@@ -159,6 +214,8 @@ const fetchComments = async () => {
     comments.value = data.comments;
     commentsCurrentPage.value = 0;
     hasCommentsNextPage.value = data.hasNextPage;
+  } catch {
+    commentsFailure.value = 'initial';
   } finally {
     isFetchingComments.value = false;
   }
@@ -168,6 +225,8 @@ const fetchMoreComments = async () => {
   if (!post.value || isFetchingMoreComments.value) {
     return;
   }
+
+  commentsFailure.value = null;
 
   try {
     isFetchingMoreComments.value = true;
@@ -194,6 +253,8 @@ const fetchMoreComments = async () => {
       await nextTick();
       commentList.value?.focusComment(focusTarget._id);
     }
+  } catch {
+    commentsFailure.value = 'more';
   } finally {
     isFetchingMoreComments.value = false;
   }
@@ -219,7 +280,7 @@ const fetchPostBySlug = async () => {
 
     // TODO: Come up with a way to track new comments user didn't see yet
     // e.g. save in store seen comments and then check if each comment is in there
-    fetchComments();
+    void fetchComments();
   } catch (error) {
     // In place: a push would leave the bad address behind it, which Back returns to
     loadFailure.value = isNotFoundError(error) ? 'not-found' : 'failed';
@@ -267,6 +328,33 @@ onBeforeMount(async () => {
   &__loading {
     display: flex;
     justify-content: center;
+  }
+
+  &__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+
+    &--more {
+      margin-top: 0.5rem;
+    }
+  }
+
+  &__error-title {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.7rem;
+  }
+
+  &__error-text {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
   &__no-comments {
