@@ -39,13 +39,18 @@
 
       <div class="header__actions">
         <!-- TODO: Move to Search component -->
-        <div v-if="route.name !== 'Search'" class="header__search">
+        <form
+          v-if="route.name !== 'Search'"
+          class="header__search"
+          role="search"
+          @submit.prevent="search"
+        >
           <BaseInput
             v-model.trim="searchInputValue"
+            aria-label="Search"
             placeholder="Search"
             data-testid="header-search-input"
             :style="'flex-direction: row'"
-            @keyup.enter="search"
           >
             <template #icon-right>
               <BaseIconButton
@@ -57,7 +62,7 @@
               </BaseIconButton>
             </template>
           </BaseInput>
-        </div>
+        </form>
 
         <ThemeToggle v-if="!isPhone" />
 

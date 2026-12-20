@@ -25,6 +25,7 @@
         ref="tagsEditor"
         v-model:tags="tags"
         class="post-editor__tags"
+        aria-label="Tags"
       />
 
       <Draggable
@@ -42,7 +43,7 @@
         item-key="hash"
         tag="transition-group"
       >
-        <template #item="{ element: section }">
+        <template #item="{ element: section, index }">
           <div
             :ref="(el) => trackSectionElement(section.hash, el)"
             class="post-editor__section"
@@ -117,6 +118,7 @@
                   :id="section.hash"
                   v-model="section.content"
                   data-testid="text-section"
+                  :aria-label="`Post section ${index + 1} text`"
                   :features="TextEditorFeatures.Post"
                 />
               </template>

@@ -22,6 +22,7 @@
       :placeholder="placeholder"
       :spellcheck="spellcheck"
       class="base-input__input"
+      :aria-label="ariaLabel"
       :aria-invalid="Boolean(error && isErrorShown)"
       :aria-describedby="describedBy"
       @input="setValue"
@@ -72,6 +73,7 @@ interface Props {
   dataTestid?: string;
   disabled?: boolean;
   label?: string;
+  ariaLabel?: string;
   type?: 'text' | 'password' | 'number' | 'date' | 'email' | 'url';
   name?: string;
   autocomplete?: string;
@@ -87,6 +89,7 @@ const props = withDefaults(defineProps<Props>(), {
   dataTestid: 'input',
   disabled: false,
   label: '',
+  ariaLabel: undefined,
   type: 'text',
   name: '',
   autocomplete: undefined,

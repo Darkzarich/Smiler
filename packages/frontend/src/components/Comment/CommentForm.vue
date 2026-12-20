@@ -3,6 +3,7 @@
     <BaseTextEditor
       v-model="modelValue"
       :data-testid="dataTestid"
+      :aria-label="ariaLabel"
       :placeholder="placeholder"
       :focus-on-mount="focusOnMount"
       @keydown.capture="submitOnModEnter"
@@ -48,6 +49,7 @@ interface Props {
   loading?: boolean;
   submitLabel?: string;
   closeLabel?: string;
+  ariaLabel?: string;
   placeholder?: string;
   focusOnMount?: boolean;
 }
@@ -57,6 +59,7 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false,
   submitLabel: 'Send',
   closeLabel: 'Close',
+  ariaLabel: undefined,
   placeholder: '',
   focusOnMount: false,
 });

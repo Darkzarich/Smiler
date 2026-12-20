@@ -10,6 +10,7 @@
         v-model="commentBody"
         data-testid="new-comment-form-editor"
         class="new-comment-form__editor"
+        aria-label="Write a comment"
         placeholder="Write a comment…"
         @keydown.capture="submitOnModEnter"
       >

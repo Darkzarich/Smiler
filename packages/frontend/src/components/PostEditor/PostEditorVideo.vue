@@ -4,6 +4,7 @@
       <BaseInput
         v-model="videoUrl"
         type="url"
+        aria-label="Video URL"
         :spellcheck="false"
         placeholder="Paste a video link"
         :error="error"

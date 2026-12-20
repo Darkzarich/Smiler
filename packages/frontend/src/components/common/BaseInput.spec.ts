@@ -54,6 +54,17 @@ describe('BaseInput', () => {
     expect(input.attributes('spellcheck')).toBe('false');
   });
 
+  it('gives the native input its accessible name without a visible label', () => {
+    const wrapper = mount(BaseInput, {
+      props: { ariaLabel: 'Search' },
+    });
+    const input = wrapper.find('input');
+
+    expect(input.attributes('aria-label')).toBe('Search');
+    expect(wrapper.find('label').exists()).toBe(false);
+    expect(wrapper.attributes('aria-label')).toBeUndefined();
+  });
+
   it('counts characters and marks the counter when over the limit', async () => {
     const wrapper = mount(BaseInput, {
       props: { modelValue: 'abc', characterLimit: 3 },
