@@ -1,13 +1,18 @@
 import { apiClient } from '../ApiClient';
+import type { RequestOptions } from '../types';
 import * as commentTypes from './types';
 
 const CONTROLLER_URL = 'comments';
 
 export default {
-  getComments(params: commentTypes.GetCommentsRequest) {
+  getComments(
+    params: commentTypes.GetCommentsRequest,
+    options?: RequestOptions,
+  ) {
     return apiClient.get<commentTypes.GetCommentsResponse>(
       CONTROLLER_URL,
       params,
+      options,
     );
   },
   getMyVotes(ids: string[]) {

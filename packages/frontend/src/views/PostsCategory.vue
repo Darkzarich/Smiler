@@ -146,7 +146,7 @@ const fetchPosts = async ({ isCombine = false } = {}) => {
       const data = await fetchLatest((signal) =>
         cursorPagedRequests[routeName](
           { limit: consts.POSTS_INITIAL_COUNT, ...(cursor && { cursor }) },
-          { signal },
+          { signal, notifyOnError: false },
         ),
       );
 
@@ -175,7 +175,7 @@ const fetchPosts = async ({ isCombine = false } = {}) => {
             limit: consts.POSTS_INITIAL_COUNT,
             offset: page * consts.POSTS_INITIAL_COUNT,
           },
-          { signal },
+          { signal, notifyOnError: false },
         ),
       );
 

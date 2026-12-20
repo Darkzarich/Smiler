@@ -39,9 +39,11 @@ const transformTags = {
   del: 's',
   ins: 'u',
   // User content is never an endorsement and never a trusted opener,
-  // so every surviving link gets a hardened rel regardless of what was sent
+  // so every surviving link gets a hardened rel and fixed target regardless
+  // of what was sent
   a: sanitizeHtml.simpleTransform('a', {
     rel: 'noopener noreferrer nofollow ugc',
+    target: '_blank',
   }),
 };
 
