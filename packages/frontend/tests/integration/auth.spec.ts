@@ -438,17 +438,24 @@ test.describe('Sign Up validation', () => {
     await AuthForm.signUpLogin.blur();
 
     await expect(AuthForm.signUpLoginError).toContainText(
-      'Login length must be 3-10',
+      'Login length must be 3-15',
     );
   });
 
-  test('Errors if login length is over 10', async ({ AuthForm }) => {
-    await AuthForm.signUpLogin.fill('12345678910');
+  test('Errors if login length is over 15', async ({ AuthForm }) => {
+    await AuthForm.signUpLogin.fill('1234567890123456');
     await AuthForm.signUpLogin.blur();
 
     await expect(AuthForm.signUpLoginError).toContainText(
-      'Login length must be 3-10',
+      'Login length must be 3-15',
     );
+  });
+
+  test('Allows a login of 15 characters', async ({ AuthForm }) => {
+    await AuthForm.signUpLogin.fill('123456789012345');
+    await AuthForm.signUpLogin.blur();
+
+    await expect(AuthForm.signUpLoginError).toBeHidden();
   });
 
   test('Errors if password length is not minimum 6', async ({ AuthForm }) => {
