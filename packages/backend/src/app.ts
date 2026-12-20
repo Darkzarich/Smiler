@@ -45,9 +45,7 @@ export async function startApp() {
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json({}));
 
-  if (Config.IS_PRODUCTION) {
-    app.set('trust proxy', 1);
-  }
+  app.set('trust proxy', Config.TRUST_PROXY);
 
   app.use(sessionMiddleware(redis));
 

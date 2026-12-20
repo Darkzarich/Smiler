@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 /**
@@ -67,6 +68,70 @@ const booleanFlag = (fallback: boolean) =>
       .default(fallback),
   );
 
+const TRUST_PROXY_ERROR =
+  'must be false, a positive hop count, or a comma-separated list of IP addresses or CIDR ranges';
+
+function isValidProxyAddressOrCidr(entry: string) {
+  const separator = entry.indexOf('/');
+  const address = separator === -1 ? entry : entry.slice(0, separator);
+  const family = isIP(address);
+
+  if (family === 0) {
+    return false;
+  }
+
+  if (separator === -1) {
+    return true;
+  }
+
+  const prefix = entry.slice(separator + 1);
+
+  if (!/^\d+$/.test(prefix)) {
+    return false;
+  }
+
+  const prefixLength = Number(prefix);
+  const maxPrefixLength = family === 4 ? 32 : 128;
+
+  return prefixLength >= 1 && prefixLength <= maxPrefixLength;
+}
+
+const trustProxy = () =>
+  fromEnv(
+    z
+      .string({ error: TRUST_PROXY_ERROR })
+      .optional()
+      .transform((raw, ctx) => {
+        if (raw === undefined || raw.trim() === 'false') {
+          return false;
+        }
+
+        const value = raw.trim();
+
+        if (/^\d+$/.test(value)) {
+          const hops = Number(value);
+
+          if (hops > 0) {
+            return hops;
+          }
+        } else {
+          const entries = value.split(',').map((entry) => entry.trim());
+
+          if (entries.every(isValidProxyAddressOrCidr)) {
+            return entries.join(',');
+          }
+        }
+
+        ctx.issues.push({
+          code: 'custom',
+          message: TRUST_PROXY_ERROR,
+          input: raw,
+        });
+
+        return z.NEVER;
+      }),
+  );
+
 // Tests only care about what went wrong, production about what happened,
 // and development about everything.
 function pickLogLevel(isProduction: boolean, isJest: boolean) {
@@ -109,6 +174,7 @@ const envSchema = z
     ),
 
     SESSION_SECRET: fromEnv(z.string().optional()),
+    TRUST_PROXY: trustProxy(),
 
     FRONT_ORIGIN_LOCAL: fromEnv(origin.optional()),
     FRONT_ORIGIN_REMOTE: fromEnv(origin.optional()),
@@ -138,6 +204,7 @@ const envSchema = z
       LOG_LEVEL: env.LOG_LEVEL ?? pickLogLevel(isProduction, isJest),
       LOG_FORMAT: env.LOG_FORMAT ?? (isProduction ? 'json' : 'pretty'),
       SESSION_SECRET: env.SESSION_SECRET ?? 'no-secret',
+      TRUST_PROXY: env.TRUST_PROXY,
       FRONT_ORIGIN_LOCAL:
         env.FRONT_ORIGIN_LOCAL ??
         `http://localhost:${env.FRONTEND_PORT ?? 8000}`,

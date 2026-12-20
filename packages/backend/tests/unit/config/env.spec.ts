@@ -51,6 +51,56 @@ describe('env validation', () => {
     );
   });
 
+  it('does not trust proxy headers unless configured', () => {
+    expect(parseEnv(validEnv).TRUST_PROXY).toBe(false);
+    expect(
+      parseEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'a-real-secret',
+      }).TRUST_PROXY,
+    ).toBe(false);
+    expect(parseEnv({ ...validEnv, TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(
+      false,
+    );
+  });
+
+  it('accepts a positive hop count for proxy trust', () => {
+    expect(parseEnv({ ...validEnv, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(parseEnv({ ...validEnv, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2);
+
+    expect(() => parseEnv({ ...validEnv, TRUST_PROXY: '0' })).toThrow(
+      /TRUST_PROXY/,
+    );
+    expect(() => parseEnv({ ...validEnv, TRUST_PROXY: '-1' })).toThrow(
+      /TRUST_PROXY/,
+    );
+  });
+
+  it('accepts a list of proxy IP addresses and CIDR blocks', () => {
+    expect(
+      parseEnv({
+        ...validEnv,
+        TRUST_PROXY: ' 127.0.0.1 , 10.0.0.0/8 , 2001:db8::/32 ',
+      }).TRUST_PROXY,
+    ).toBe('127.0.0.1,10.0.0.0/8,2001:db8::/32');
+  });
+
+  it.each([
+    'true',
+    'all',
+    '1.5',
+    '10.0.0.0/33',
+    '2001:db8::/129',
+    '10.0.0.0/0',
+    'not-an-ip',
+    '10.0.0.0/8,',
+  ])('rejects an invalid TRUST_PROXY value: %s', (value) => {
+    expect(() => parseEnv({ ...validEnv, TRUST_PROXY: value })).toThrow(
+      /TRUST_PROXY/,
+    );
+  });
+
   it('strips a trailing slash from an origin so it matches the Origin header', () => {
     const config = parseEnv({
       ...validEnv,

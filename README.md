@@ -23,6 +23,7 @@ Smiler is a Reddit-style social platform where users share posts with text, imag
   - [Option 3: Running With Docker Compose (All-in-One)](#option-3-running-with-docker-compose-all-in-one)
   - [Seeding the Database](#seeding-the-database)
   - [Database Migrations](#database-migrations)
+  - [Running Behind a Reverse Proxy](#running-behind-a-reverse-proxy)
 - [Contribution](#contribution)
   - [Linting](#linting)
 - [License](#license)
@@ -289,11 +290,15 @@ If you prefer to use Docker, follow these steps:
    docker build --target backend -t <your_username>/smiler-backend:latest .
    ```
 5. **Run the Application Images with Docker**:
+
    - Run the images using the following commands:
+
    ```bash
    docker run -d -p 8080:80 --name smiler-frontend <your_username>/smiler-frontend:latest
-   docker run -d -p 3000:3000 --name smiler-backend <your_username>/smiler-backend:latest
+   docker run -d -p 127.0.0.1:3000:3000 --name smiler-backend <your_username>/smiler-backend:latest
    ```
+
+   The backend is bound to the host loopback interface here so it is not exposed directly. For a remote deployment, put it behind a reverse proxy and configure `TRUST_PROXY` as described in [Running Behind a Reverse Proxy](#running-behind-a-reverse-proxy).
 
 ---
 
@@ -340,6 +345,19 @@ pnpm db:migrate:create rename user bio   # start a new one from the template
 A new database - a fresh setup, a fork, a seeded one - needs none of them: the backend records every migration as already applied the first time it starts against an empty database. Whenever migrations are pending it says so in its log at boot, and it refuses to start while one marked **critical** is pending - one the new code would fail on.
 
 The runner is its own workspace package. **[`packages/mongodb-migrator/README.md`](packages/mongodb-migrator/README.md)** has the full guide: running migrations locally and on a Docker Compose deployment, backing up and restoring, rolling back, and writing a new migration.
+
+### Running Behind a Reverse Proxy
+
+By default the backend trusts no proxy and takes the client IP from the TCP connection, so a client-supplied `X-Forwarded-For` header cannot change rate-limit buckets. If a reverse proxy sits in front of the backend, set `TRUST_PROXY` to the number of proxy hops or a comma-separated list of the proxy's IP addresses or CIDR ranges:
+
+```bash
+# One reverse proxy directly in front of the backend
+TRUST_PROXY=1
+# Or trust only the addresses/networks the proxy connects from
+TRUST_PROXY=127.0.0.1,10.0.0.0/8
+```
+
+Configure `TRUST_PROXY` only when the proxy **overwrites** `X-Forwarded-For` with the address of the client it accepted the connection from (for example nginx's `proxy_set_header X-Forwarded-For $remote_addr;`), rather than forwarding or appending to a client-supplied header. Do not publish the backend port directly to the internet: keep it on a private network behind the proxy. The base `docker-compose.yml` leaves the backend port unpublished; `docker-compose.local.yml` publishes it for local development only. Express uses this setting for `req.ip`, `req.secure` and the rate limiters, so HTTPS cookies also need it when TLS terminates at the proxy.
 
 ## Contribution
 
