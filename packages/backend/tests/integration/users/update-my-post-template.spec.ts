@@ -41,6 +41,168 @@ describe('PUT /users/me/template', () => {
     expect(response.status).toBe(422);
   });
 
+  it('Should accept an empty title', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: '', sections: [], tags: [] });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      title: '',
+      sections: [],
+      tags: [],
+    });
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.title).toBe('');
+  });
+
+  it('Should accept a picture section with an empty url', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const section = { type: 'pic', url: '', hash: 'abc1' };
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [section] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.sections).toEqual([section]);
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.sections).toEqual([section]);
+  });
+
+  it('Should accept a picture section with no url', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [{ type: 'pic', hash: 'abc1' }] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.sections).toEqual([
+      { type: 'pic', url: '', hash: 'abc1' },
+    ]);
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.sections).toEqual([
+      { type: 'pic', url: '', hash: 'abc1' },
+    ]);
+  });
+
+  it('Should accept a video section with an empty url', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const section = { type: 'vid', url: '', hash: 'vid1' };
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [section] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.sections).toEqual([section]);
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.sections).toEqual([section]);
+  });
+
+  it('Should accept a video section with no url', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [{ type: 'vid', hash: 'vid1' }] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.sections).toEqual([
+      { type: 'vid', url: '', hash: 'vid1' },
+    ]);
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.sections).toEqual([
+      { type: 'vid', url: '', hash: 'vid1' },
+    ]);
+  });
+
+  it('Should accept an empty text section', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const section = { type: 'text', content: '', hash: 'txt1' };
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [section] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.sections).toEqual([section]);
+
+    const userFromDb = await UserModel.findById(currentUser._id).lean();
+
+    expect(userFromDb!.template.sections).toEqual([section]);
+  });
+
+  it('Should return status 422 and an expected message if picture section url is not an URL', async () => {
+    const { sessionCookie, csrfToken } = await signUpRequest(global.app);
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [{ type: 'pic', url: 'test' }] });
+
+    expect(response.body.error.message).toBe(
+      ERRORS.POST_PIC_SECTION_URL_INVALID,
+    );
+    expect(response.status).toBe(422);
+  });
+
+  it('Should return status 422 and an expected message if video section url is not an URL', async () => {
+    const { sessionCookie, csrfToken } = await signUpRequest(global.app);
+
+    const response = await request(global.app)
+      .put('/api/users/me/template')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sections: [{ type: 'vid', url: 'test' }] });
+
+    expect(response.body.error.message).toBe(
+      ERRORS.POST_VIDEO_SECTION_URL_INVALID,
+    );
+    expect(response.status).toBe(422);
+  });
+
   it('Should return status 422 and an expected message if too many tags', async () => {
     const { sessionCookie, csrfToken } = await signUpRequest(global.app);
 

@@ -45,10 +45,22 @@ const UPLOADED_PICTURE_PATTERN = new RegExp(
   'i',
 );
 
-const title = z
-  .string({ error: ERRORS.POST_TITLE_REQUIRED })
-  .min(1, ERRORS.POST_TITLE_REQUIRED)
-  .max(POST_TITLE_MAX_LENGTH, ERRORS.POST_TITLE_MAX_LENGTH_EXCEEDED);
+interface ContentOptions {
+  /** Whether a field has to say something. A published post does; a draft
+   * saved as the user types does not. */
+  requireContent: boolean;
+}
+
+function titleSchema({ requireContent }: ContentOptions) {
+  return z
+    .string({ error: ERRORS.POST_TITLE_REQUIRED })
+    .min(requireContent ? 1 : 0, ERRORS.POST_TITLE_REQUIRED)
+    .max(POST_TITLE_MAX_LENGTH, ERRORS.POST_TITLE_MAX_LENGTH_EXCEEDED);
+}
+
+const title = titleSchema({ requireContent: true });
+
+const templateTitle = titleSchema({ requireContent: false });
 
 /** Tags are matched against each other, so they are folded to one spelling
  * before they are stored: lowercase, no punctuation, single spaces. */
@@ -79,15 +91,9 @@ const tags = z
   .transform((values) => Array.from(new Set(values)))
   .meta({ maxItems: POST_MAX_TAGS });
 
-interface SectionOptions {
-  /** Whether a text section has to say something. A post does; a draft saved
-   * as the user types does not. */
-  requireContent: boolean;
-}
-
 /** Rich text arrives from the editor and is rendered back as HTML, so what is
  * stored is the sanitized version — never what was sent. */
-function textSectionContent({ requireContent }: SectionOptions) {
+function textSectionContent({ requireContent }: ContentOptions) {
   const sanitized = z
     .string({ error: ERRORS.POST_TEXT_SECTION_CONTENT_REQUIRED })
     .transform((content) => sanitizeHtml(content, SanitizeHtmlProfile.Post))
@@ -129,7 +135,7 @@ const sectionBaseShape = {
     .describe('Renders the section behind a veil the reader has to lift'),
 };
 
-function textSectionSchema(options: SectionOptions) {
+function textSectionSchema(options: ContentOptions) {
   return z.object({
     type: z.literal(POST_SECTION_TYPES.TEXT),
     content: textSectionContent(options),
@@ -137,44 +143,64 @@ function textSectionSchema(options: SectionOptions) {
   });
 }
 
-const pictureSectionSchema = z
-  .object({
-    type: z.literal(POST_SECTION_TYPES.PICTURE),
-    url: z
-      .string({ error: ERRORS.POST_PIC_SECTION_URL_REQUIRED })
-      .min(1, ERRORS.POST_PIC_SECTION_URL_REQUIRED),
-    isFile: z
-      .boolean()
-      .optional()
-      .describe('Set by the upload endpoints for a picture stored here'),
-    ...sectionBaseShape,
-  })
-  .check((ctx) => {
-    const { url, isFile } = ctx.value;
+function pictureSectionSchema({ requireContent }: ContentOptions) {
+  const urlSchema = requireContent
+    ? z
+        .string({ error: ERRORS.POST_PIC_SECTION_URL_REQUIRED })
+        .min(1, ERRORS.POST_PIC_SECTION_URL_REQUIRED)
+    : z.preprocess(
+        (value) => value ?? '',
+        z.string({ error: ERRORS.POST_PIC_SECTION_URL_REQUIRED }),
+      );
 
-    const isValid = isFile
-      ? UPLOADED_PICTURE_PATTERN.test(url)
-      : isValidExternalImageUrl(url);
+  return z
+    .object({
+      type: z.literal(POST_SECTION_TYPES.PICTURE),
+      url: urlSchema,
+      isFile: z
+        .boolean()
+        .optional()
+        .describe('Set by the upload endpoints for a picture stored here'),
+      ...sectionBaseShape,
+    })
+    .check((ctx) => {
+      const { url, isFile } = ctx.value;
 
-    if (!isValid) {
-      ctx.issues.push({
-        code: 'custom',
-        message: ERRORS.POST_PIC_SECTION_URL_INVALID,
-        input: url,
-        path: ['url'],
-      });
-    }
-  });
+      if (!requireContent && url === '') {
+        return;
+      }
 
-const videoSectionSchema = z.object({
-  type: z.literal(POST_SECTION_TYPES.VIDEO),
-  url: z
+      const isValid = isFile
+        ? UPLOADED_PICTURE_PATTERN.test(url)
+        : isValidExternalImageUrl(url);
+
+      if (!isValid) {
+        ctx.issues.push({
+          code: 'custom',
+          message: ERRORS.POST_PIC_SECTION_URL_INVALID,
+          input: url,
+          path: ['url'],
+        });
+      }
+    });
+}
+
+function videoSectionSchema({ requireContent }: ContentOptions) {
+  const url = z
     .string({ error: ERRORS.POST_VIDEO_SECTION_URL_REQUIRED })
     .trim()
-    .min(1, ERRORS.POST_VIDEO_SECTION_URL_REQUIRED)
-    .refine(isValidVideoUrl, ERRORS.POST_VIDEO_SECTION_URL_INVALID),
-  ...sectionBaseShape,
-});
+    .min(requireContent ? 1 : 0, ERRORS.POST_VIDEO_SECTION_URL_REQUIRED)
+    .refine(
+      (value) => (!requireContent && value === '') || isValidVideoUrl(value),
+      ERRORS.POST_VIDEO_SECTION_URL_INVALID,
+    );
+
+  return z.object({
+    type: z.literal(POST_SECTION_TYPES.VIDEO),
+    url: requireContent ? url : z.preprocess((value) => value ?? '', url),
+    ...sectionBaseShape,
+  });
+}
 
 /** A section as the schemas above parse it, before the server fills in what it
  * owns. */
@@ -219,11 +245,15 @@ function normalizeSection(section: ParsedSection): PostSection {
   return { type: section.type, url: section.url, hash, ...spoiler };
 }
 
-function sectionSchema(options: SectionOptions) {
+function sectionSchema(options: ContentOptions) {
   return z
     .discriminatedUnion(
       'type',
-      [textSectionSchema(options), pictureSectionSchema, videoSectionSchema],
+      [
+        textSectionSchema(options),
+        pictureSectionSchema(options),
+        videoSectionSchema(options),
+      ],
       { error: ERRORS.POST_UNSUPPORTED_SECTION_TYPE },
     )
     .transform(normalizeSection);
@@ -246,7 +276,7 @@ function totalTextLength(sections: unknown[]) {
  * is sanitized: how much a post is allowed to hold should not depend on how
  * much of its markup survives sanitizing.
  */
-function sectionsSchema(options: SectionOptions) {
+function sectionsSchema(options: ContentOptions) {
   return z
     .preprocess(
       (sections, ctx) => {
@@ -331,7 +361,7 @@ export const postUpdateBodySchema = apiSchema(
 export const postTemplateBodySchema = apiSchema(
   'PostTemplateBody',
   z.object({
-    title: title.optional(),
+    title: templateTitle.optional(),
     sections: templateSections.optional(),
     tags: tags.optional(),
   }),

@@ -668,13 +668,20 @@ test('Saves draft template', async ({
   Api,
   NotificationList,
 }) => {
+  const tag = 'test tag';
+
   Api.routes.users.updateMyTemplate.mock({
     body: {
-      ok: true,
+      title,
+      tags: [tag],
+      sections: [
+        { type: 'text', content: asParagraph('test text'), hash: '1' },
+        { type: 'pic', url: storedPicSection.url, isFile: true, hash: '2' },
+        { type: 'vid', url: videoUrl, hash: '3' },
+      ],
+      updatedAt: '2026-12-20T00:00:00.000Z',
     },
   });
-
-  const tag = 'test tag';
 
   await PostCreatePage.goto();
 
@@ -719,6 +726,45 @@ test('Saves draft template', async ({
         type: 'vid',
         url: videoUrl,
       },
+    ],
+  });
+});
+
+test('Saves an unfinished draft template', async ({
+  PostCreatePage,
+  Api,
+  NotificationList,
+}) => {
+  Api.routes.users.updateMyTemplate.mock({
+    body: {
+      title: '',
+      tags: [],
+      sections: [],
+      updatedAt: '2026-12-20T00:00:00.000Z',
+    },
+  });
+
+  await PostCreatePage.goto();
+
+  await PostCreatePage.addTextSection();
+  await PostCreatePage.addPictureSection();
+  await PostCreatePage.addVideoSection();
+
+  const updateMyTemplateResponse =
+    await Api.routes.users.updateMyTemplate.waitForRequest({
+      preRequestAction: PostCreatePage.saveDraft.bind(PostCreatePage),
+    });
+
+  await expect(NotificationList.root).toHaveText(
+    'Draft post has been saved successfully!',
+  );
+  expect(updateMyTemplateResponse.postDataJSON()).toMatchObject({
+    title: '',
+    tags: [],
+    sections: [
+      { type: 'text', content: '' },
+      { type: 'pic', url: '' },
+      { type: 'vid', url: '' },
     ],
   });
 });
