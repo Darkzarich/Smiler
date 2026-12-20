@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { Types } from 'mongoose';
 import { UserModel } from '@models/User';
 import { ForbiddenError, NotFoundError, ERRORS } from '@errors';
 import { sendSuccess } from '@utils/response-utils';
@@ -12,42 +13,50 @@ export async function unfollowById(
 ) {
   const { id } = req.params;
   const { userId } = req.session;
+  const targetId = new Types.ObjectId(id);
 
-  if (id === userId) {
+  if (targetId.equals(userId)) {
     throw new ForbiddenError(ERRORS.USER_CANT_UNFOLLOW_OWN);
   }
 
   const [userUnfollowing, userUnfollowed] = await Promise.all([
     UserModel.findById(userId).select('usersFollowed').lean(),
-    UserModel.findById(id).lean(),
+    UserModel.findById(targetId).lean(),
   ]);
 
   if (!userUnfollowed || !userUnfollowing) {
     throw new NotFoundError(ERRORS.USER_NOT_FOUND);
   }
 
-  if (!userUnfollowing.usersFollowed.some((el) => el.toString() === id)) {
+  if (
+    !userUnfollowing.usersFollowed.some(
+      (el) => el.toString() === targetId.toString(),
+    )
+  ) {
     throw new ForbiddenError(ERRORS.USER_CANT_UNFOLLOW_NOT_FOLLOWED);
   }
 
-  await Promise.all([
-    UserModel.updateOne(
-      { _id: userId },
-      {
-        $pull: {
-          usersFollowed: id,
-        },
+  const { modifiedCount } = await UserModel.updateOne(
+    { _id: userId, usersFollowed: targetId },
+    {
+      $pull: {
+        usersFollowed: targetId,
       },
-    ),
-    UserModel.updateOne(
-      { _id: id },
-      {
-        $inc: {
-          followersAmount: -1,
-        },
+    },
+  );
+
+  if (modifiedCount === 0) {
+    throw new ForbiddenError(ERRORS.USER_CANT_UNFOLLOW_NOT_FOLLOWED);
+  }
+
+  await UserModel.updateOne(
+    { _id: targetId },
+    {
+      $inc: {
+        followersAmount: -1,
       },
-    ),
-  ]);
+    },
+  );
 
   sendSuccess(res);
 }
