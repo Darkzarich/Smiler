@@ -4,6 +4,7 @@ import Sharp from 'sharp';
 import path from 'path';
 import fs from 'fs/promises';
 import { UserModel } from '@models/User';
+import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
 import { ERRORS } from '@errors';
 import {
@@ -138,6 +139,28 @@ describe('POST /posts/upload', () => {
       .set('Cookie', sessionCookie)
       .set('X-CSRF-Token', csrfToken)
       .attach('picture', Buffer.from('not an image'), 'test.png');
+
+    const uploadPath = path.join(TEST_UPLOAD_DIR, currentUser._id);
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.message).toBe(
+      ERRORS.POST_INVALID_ATTACHMENT_EXTENSION,
+    );
+    await expect(fs.readdir(uploadPath)).resolves.toEqual([]);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 422 and reject an image whose declared dimensions exceed the pixel limit', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .post('/api/posts/upload')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .attach('picture', createOversizedPng(), 'test.png');
 
     const uploadPath = path.join(TEST_UPLOAD_DIR, currentUser._id);
 

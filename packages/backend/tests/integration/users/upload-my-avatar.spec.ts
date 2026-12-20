@@ -11,6 +11,7 @@ import {
 import { ERRORS } from '@errors';
 import { UserModel } from '@models/User';
 import { removeFileByPath } from '@utils/remove-file-by-path';
+import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
 
 const createTestImage = (width = 800, height = 600) =>
@@ -126,6 +127,28 @@ describe('POST /users/me/avatar', () => {
     expect(response.body.error.message).toBe(
       ERRORS.POST_MAX_UPLOAD_IMAGE_SIZE_EXCEEDED,
     );
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 422 and reject a picture whose declared dimensions exceed the pixel limit', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const response = await request(global.app)
+      .post('/api/users/me/avatar')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .attach('picture', createOversizedPng(), 'test.png');
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.message).toBe(
+      ERRORS.POST_INVALID_ATTACHMENT_EXTENSION,
+    );
+    await expect(
+      fs.readdir(path.join(TEST_UPLOAD_DIR, currentUser._id)),
+    ).rejects.toThrow();
 
     await cleanTestUploadDir(currentUser._id);
   });

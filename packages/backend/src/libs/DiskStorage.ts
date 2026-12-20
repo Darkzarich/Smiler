@@ -2,7 +2,8 @@ import type { Request } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { StorageEngine } from 'multer';
-import Sharp, { type Metadata, type Sharp as SharpInstance } from 'sharp';
+import type { Metadata, Sharp as SharpInstance } from 'sharp';
+import { createSharp, isWithinPixelLimit } from '@libs/image';
 
 type Result<T> = {
   error?: Error | null;
@@ -94,9 +95,21 @@ class DiskStorage implements StorageEngine {
           let metadata: Metadata;
 
           try {
-            metadata = await Sharp(input, { failOn: 'error' }).metadata();
+            metadata = await createSharp(input).metadata();
           } catch (error) {
             finish(this.getMetadataError(req, file, error));
+
+            return;
+          }
+
+          if (!isWithinPixelLimit(metadata)) {
+            finish(
+              this.getMetadataError(
+                req,
+                file,
+                new Error('Image dimensions exceed the pixel limit'),
+              ),
+            );
 
             return;
           }

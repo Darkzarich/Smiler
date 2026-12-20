@@ -1,10 +1,10 @@
 import type { Request, NextFunction } from 'express';
 import multer from 'multer';
-import Sharp from 'sharp';
 import { randomUUID } from 'crypto';
 import { join } from 'path';
 import { mkdir } from 'fs/promises';
 import DiskStorage from '@libs/DiskStorage';
+import { createSharp, isAllowedImageMetadata } from '@libs/image';
 import { UserModel } from '@models/User';
 import { POST_SECTION_TYPES } from '@models/Post';
 import {
@@ -13,7 +13,6 @@ import {
   POST_MAX_IMAGE_HEIGHT,
   POST_MAX_IMAGE_WIDTH,
   BASE_UPLOAD_FOLDER,
-  ALLOWED_PICTURE_EXTENSIONS,
   ALLOWED_PICTURE_MIME_TYPES,
 } from '@constants/index';
 import {
@@ -45,12 +44,7 @@ const postMulter = multer({
       };
     },
     metadata(_req, _file, metadata) {
-      if (
-        !metadata.format ||
-        !ALLOWED_PICTURE_EXTENSIONS.includes(metadata.format) ||
-        !metadata.width ||
-        !metadata.height
-      ) {
+      if (!isAllowedImageMetadata(metadata)) {
         return {
           error: new ValidationError(ERRORS.POST_INVALID_ATTACHMENT_EXTENSION),
         };
@@ -64,7 +58,7 @@ const postMulter = multer({
       return new ValidationError(ERRORS.POST_INVALID_ATTACHMENT_EXTENSION);
     },
     sharp(_req, _file, input) {
-      const resizer = Sharp(input, { failOn: 'error' })
+      const resizer = createSharp(input)
         .resize(POST_MAX_IMAGE_WIDTH, POST_MAX_IMAGE_HEIGHT, {
           fit: 'inside',
           withoutEnlargement: true,

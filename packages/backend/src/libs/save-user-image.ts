@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import Sharp from 'sharp';
-import {
-  ALLOWED_PICTURE_EXTENSIONS,
-  BASE_UPLOAD_FOLDER,
-} from '@constants/index';
+import type { Metadata } from 'sharp';
+import { BASE_UPLOAD_FOLDER } from '@constants/index';
 import { ValidationError } from '@errors';
+import { createSharp, isAllowedImageMetadata } from '@libs/image';
 
 interface SaveUserImageOptions {
   userId: string;
@@ -22,12 +20,6 @@ interface SaveUserImageOptions {
    * accepts, so each entry point can phrase it for its own caller. */
   invalidImageMessage: string;
 }
-
-/** A picture that decodes to more pixels than this is refused rather than
- * resized: a few hundred kilobytes of well crafted png can otherwise expand
- * into gigabytes of bitmap, and the encoded size limit says nothing about it.
- */
-const MAX_INPUT_PIXELS = 50 * 1000 * 1000;
 
 /** Re-encodes a picture and writes it into the user's uploads folder, always
  * as a stripped, resized jpeg.
@@ -46,20 +38,17 @@ export async function saveUserImage({
   fit = 'cover',
   invalidImageMessage,
 }: SaveUserImageOptions) {
-  const image = Sharp(input, {
-    failOn: 'error',
-    limitInputPixels: MAX_INPUT_PIXELS,
-  });
+  const image = createSharp(input);
 
-  let format: string | undefined;
+  let metadata: Metadata;
 
   try {
-    ({ format } = await image.metadata());
+    metadata = await image.metadata();
   } catch {
     throw new ValidationError(invalidImageMessage);
   }
 
-  if (!format || !ALLOWED_PICTURE_EXTENSIONS.includes(format)) {
+  if (!isAllowedImageMetadata(metadata)) {
     throw new ValidationError(invalidImageMessage);
   }
 

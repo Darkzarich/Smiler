@@ -11,6 +11,7 @@ import {
 import { ERRORS, ValidationError } from '@errors';
 import * as fetchExternalImageModule from '@libs/fetch-external-image';
 import { UserModel } from '@models/User';
+import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
 
 const RANDOM_JPG_FILENAME_REGEX =
@@ -159,6 +160,31 @@ describe('POST /posts/upload/url', () => {
     const user = await UserModel.findById(currentUser._id).lean();
 
     expect(user!.template.sections).toHaveLength(0);
+  });
+
+  it('Should return status 422 if the downloaded image exceeds the pixel limit', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    fetchExternalImage.mockResolvedValue(createOversizedPng());
+
+    const response = await request(global.app)
+      .post('/api/posts/upload/url')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ url: REMOTE_URL });
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.message).toBe(
+      ERRORS.EXTERNAL_IMAGE_NOT_AN_IMAGE,
+    );
+
+    const user = await UserModel.findById(currentUser._id).lean();
+
+    expect(user!.template.sections).toHaveLength(0);
+
+    await cleanTestUploadDir(currentUser._id);
   });
 
   it('Should store the picture on this server and return a section pointing at it', async () => {
