@@ -560,9 +560,12 @@ test.describe('Notifications', () => {
     Api,
     isMobile,
   }) => {
-    Api.routes.posts.getToday.mock({
+    Api.routes.auth.getAuth.mock({
       status: 500,
       body: { error: { message: 'Something went wrong' } },
+    });
+    Api.routes.posts.getToday.mock({
+      body: { posts: [], hasNextPage: false },
     });
 
     await PostsPage.goto(PostsPage.urls.today);
