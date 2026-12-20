@@ -1,4 +1,4 @@
-import { isPrivateHost } from '@utils/is-private-host';
+import { isPrivateHost, isPrivateIp } from '@utils/is-private-host';
 
 const hostnameOf = (url: string) => new URL(url).hostname;
 
@@ -8,6 +8,9 @@ describe('isPrivateHost', () => {
     expect(isPrivateHost('8.8.8.8')).toBe(false);
     expect(isPrivateHost('172.32.0.1')).toBe(false);
     expect(isPrivateHost('[2606:4700:4700::1111]')).toBe(false);
+    expect(isPrivateHost('[64:ff9b::808:808]')).toBe(false);
+    expect(isPrivateHost('[2002:808:808::]')).toBe(false);
+    expect(isPrivateHost('[::ffff:0:808:808]')).toBe(false);
   });
 
   it('Should reject loopback and the unspecified address', () => {
@@ -41,6 +44,33 @@ describe('isPrivateHost', () => {
       true,
     );
     expect(isPrivateHost(hostnameOf('http://[::ffff:8.8.8.8]'))).toBe(false);
+  });
+
+  it('Should reject IPv6 translation and transition ranges with private embedded IPv4', () => {
+    expect(isPrivateHost('[64:ff9b::a9fe:a9fe]')).toBe(true);
+    expect(isPrivateHost('[64:ff9b::10.0.0.1]')).toBe(true);
+    expect(isPrivateHost('[2002:a9fe:a9fe::]')).toBe(true);
+    expect(isPrivateHost('[::ffff:0:7f00:1]')).toBe(true);
+  });
+
+  it('Should reject local-use NAT64 and IPv6 multicast ranges', () => {
+    expect(isPrivateHost('[64:ff9b:1::1]')).toBe(true);
+    expect(isPrivateHost('[ff02::1]')).toBe(true);
+    expect(isPrivateHost('[ff00::]')).toBe(true);
+  });
+
+  it('Should reject the same transition ranges when a DNS lookup returns them', () => {
+    expect(isPrivateIp('64:ff9b::a9fe:a9fe')).toBe(true);
+    expect(isPrivateIp('2002:a9fe:a9fe::')).toBe(true);
+    expect(isPrivateIp('::ffff:0:7f00:1')).toBe(true);
+    expect(isPrivateIp('64:ff9b:1::1')).toBe(true);
+    expect(isPrivateIp('ff02::1')).toBe(true);
+  });
+
+  it('Should accept public IPv4 addresses embedded in transition ranges', () => {
+    expect(isPrivateIp('64:ff9b::808:808')).toBe(false);
+    expect(isPrivateIp('2002:808:808::')).toBe(false);
+    expect(isPrivateIp('::ffff:0:808:808')).toBe(false);
   });
 
   it('Should reject decimal, octal and hex notations of private IPs', () => {
