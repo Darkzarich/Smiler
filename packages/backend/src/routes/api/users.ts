@@ -152,7 +152,7 @@ api.put({
   path: '/me/template',
   summary: 'Save the post template',
   description:
-    'Every field is optional: what is left out keeps the value it already had. Text sections may be empty here — a draft is allowed to be unfinished.',
+    'Every field is optional: what is left out keeps the value it already had. The title, text sections and media urls may be empty here — a draft is allowed to be unfinished.',
   auth: true,
   rateLimiter: apiRateLimiter,
   request: { body: postTemplateBodySchema },

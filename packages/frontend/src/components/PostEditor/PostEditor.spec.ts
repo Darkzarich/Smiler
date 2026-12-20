@@ -16,6 +16,7 @@ import PostEditor from './PostEditor.vue';
 import { api } from '@/api';
 import { postTypes } from '@/api/posts';
 import type { userTypes } from '@/api/users';
+import { useNotificationsStore } from '@/store/notifications';
 import { useUserStore } from '@/store/user';
 import BaseInput from '@common/BaseInput.vue';
 import BaseSegmentedControl from '@common/BaseSegmentedControl.vue';
@@ -386,6 +387,83 @@ describe('PostEditor spoiler flow', () => {
         sections: [expect.objectContaining({ isSpoiler: true })],
       }),
     );
+  });
+});
+
+describe('PostEditor draft saving', () => {
+  const storageKey = 'post-draft:user-1';
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('saves an unfinished draft as it stands', async () => {
+    const wrapper = createWrapper(
+      [textSection(''), pictureSection(''), videoSection('')],
+      false,
+      { title: '' },
+    );
+
+    await flushPromises();
+
+    await wrapper.findComponent(BaseInput).vm.$emit('update:modelValue', 'x');
+    await nextTick();
+    await wrapper.findComponent(BaseInput).vm.$emit('update:modelValue', '');
+    await nextTick();
+
+    vi.mocked(api.users.updateMyTemplate).mockImplementation(async (data) => ({
+      ...data,
+      updatedAt: '2026-12-20T00:00:00.000Z',
+    }));
+
+    await wrapper.find(testElements.saveDraftButton).trigger('click');
+    await flushPromises();
+
+    expect(api.users.updateMyTemplate).toHaveBeenCalledWith({
+      title: '',
+      sections: [
+        expect.objectContaining({ type: 'text', content: '' }),
+        expect.objectContaining({ type: 'pic', url: '' }),
+        expect.objectContaining({ type: 'vid', url: '' }),
+      ],
+      tags: [],
+    });
+    expect(
+      useNotificationsStore().notifications.map(({ message }) => message),
+    ).toContain('Draft post has been saved successfully!');
+  });
+
+  it('keeps the local draft and does not report success when the server refuses it', async () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        title: '',
+        tags: [],
+        sections: [pictureSection('')],
+        updatedAt: Date.parse('2026-12-20T12:00:00.000Z'),
+      }),
+    );
+
+    const wrapper = createWrapper([], false, {
+      updatedAt: '2026-12-20T11:00:00.000Z',
+    });
+
+    vi.mocked(api.users.updateMyTemplate).mockRejectedValue(new Error('422'));
+
+    await flushPromises();
+
+    await wrapper.find(testElements.saveDraftButton).trigger('click');
+    await flushPromises();
+
+    expect(api.users.updateMyTemplate).toHaveBeenCalledWith({
+      title: '',
+      sections: [expect.objectContaining({ type: 'pic', url: '' })],
+      tags: [],
+    });
+    expect(localStorage.getItem(storageKey)).not.toBeNull();
+    expect(
+      useNotificationsStore().notifications.map(({ message }) => message),
+    ).not.toContain('Draft post has been saved successfully!');
   });
 });
 
