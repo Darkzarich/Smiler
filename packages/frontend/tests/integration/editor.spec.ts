@@ -228,6 +228,34 @@ test('Gives picture and video link fields URL browser hints', async ({
   await expect(videoInput).toHaveAttribute('spellcheck', 'false');
 });
 
+test('Keeps post text section names in step with their position', async ({
+  page,
+  PostCreatePage,
+}) => {
+  await PostCreatePage.goto();
+
+  await PostCreatePage.addTextSection();
+  await PostCreatePage.addTextSection();
+
+  await expect(
+    page.getByRole('textbox', { name: 'Post section 1 text' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: 'Post section 2 text' }),
+  ).toBeVisible();
+
+  await page.getByTestId('text-section-input').nth(1).fill('kept');
+
+  await PostCreatePage.removeFirstSection();
+
+  await expect(
+    page.getByRole('textbox', { name: 'Post section 1 text' }),
+  ).toHaveText('kept');
+  await expect(
+    page.getByRole('textbox', { name: 'Post section 2 text' }),
+  ).toHaveCount(0);
+});
+
 test('Shows what is missing instead of sending an empty post', async ({
   Api,
   PostCreatePage,

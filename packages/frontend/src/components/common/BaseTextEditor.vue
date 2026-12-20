@@ -4,6 +4,7 @@
     v-model="textEditorValue"
     :data-testid="dataTestid"
     :features="features"
+    :aria-label="ariaLabel"
     :placeholder="placeholder"
     :focus-on-mount="focusOnMount"
   >
@@ -20,6 +21,7 @@ interface Props {
   dataTestid?: string;
   features?: TextEditorFeatures;
   id?: string;
+  ariaLabel?: string;
   placeholder?: string;
   focusOnMount?: boolean;
 }
@@ -28,6 +30,7 @@ withDefaults(defineProps<Props>(), {
   dataTestid: 'input',
   features: TextEditorFeatures.Comment,
   id: undefined,
+  ariaLabel: undefined,
   placeholder: '',
   focusOnMount: false,
 });

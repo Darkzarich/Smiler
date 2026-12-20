@@ -26,6 +26,7 @@
           v-model.lazy="imageUrlInput"
           :disabled="isUploading"
           type="url"
+          aria-label="Picture URL"
           :spellcheck="false"
           placeholder="Paste URL"
           data-testid="image-url-input"

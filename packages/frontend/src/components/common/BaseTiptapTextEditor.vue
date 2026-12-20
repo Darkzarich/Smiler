@@ -118,6 +118,8 @@ interface Props {
   dataTestid?: string;
   features?: TextEditorFeatures;
   id?: string;
+  /** Names the field for assistive technology when no visible label is tied to it */
+  ariaLabel?: string;
   /** Shown in the empty field, so a bare box says what it is for */
   placeholder?: string;
   /** Takes the caret once the editor is on screen, for one the reader just opened */
@@ -128,6 +130,7 @@ const props = withDefaults(defineProps<Props>(), {
   dataTestid: 'input',
   features: TextEditorFeatures.Comment,
   id: undefined,
+  ariaLabel: undefined,
   placeholder: '',
   focusOnMount: false,
 });
@@ -490,12 +493,35 @@ const editor = useEditor({
       'data-testid': `${props.dataTestid}-input`,
       role: 'textbox',
       tabindex: '0',
+      'aria-multiline': 'true',
+      ...(props.ariaLabel ? { 'aria-label': props.ariaLabel } : {}),
+      ...(props.placeholder ? { 'aria-placeholder': props.placeholder } : {}),
     },
     transformPastedHTML: sanitizeEditorHtml,
   },
   onUpdate: ({ editor }) => {
     updateModelValue(editor.getHTML());
   },
+});
+
+watch([() => props.ariaLabel, () => props.placeholder], () => {
+  const editorDom = editor.value?.view.dom;
+
+  if (!editorDom) {
+    return;
+  }
+
+  if (props.ariaLabel) {
+    editorDom.setAttribute('aria-label', props.ariaLabel);
+  } else {
+    editorDom.removeAttribute('aria-label');
+  }
+
+  if (props.placeholder) {
+    editorDom.setAttribute('aria-placeholder', props.placeholder);
+  } else {
+    editorDom.removeAttribute('aria-placeholder');
+  }
 });
 
 // `useEditor` builds the editor in an onMounted of its own, which runs first

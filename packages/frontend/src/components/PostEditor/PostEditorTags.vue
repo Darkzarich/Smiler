@@ -29,6 +29,7 @@
         ref="input"
         v-model="tagInput"
         :label="label"
+        :aria-label="ariaLabel"
         :placeholder="placeholder"
         data-testid="post-tag-input"
         :error="tagInputError"
@@ -65,11 +66,13 @@ import { normalizeTag } from '@utils/normalize-tag';
 
 interface Props {
   label?: string;
+  ariaLabel?: string;
   placeholder?: string;
 }
 
 withDefaults(defineProps<Props>(), {
   label: '',
+  ariaLabel: undefined,
   placeholder: 'Input up to 8 tags',
 });
 
