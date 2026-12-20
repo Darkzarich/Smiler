@@ -1,8 +1,11 @@
 /* eslint-disable security/detect-non-literal-fs-filename */
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import Sharp from 'sharp';
 import path from 'path';
 import fs from 'fs/promises';
+import Config from '@config/index';
 import { UserModel } from '@models/User';
 import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
@@ -286,6 +289,145 @@ describe('POST /posts/upload', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual(section);
     expect(user!.template.sections).toEqual([section]);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 422 and reject an unexpected text field', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+    const testImage = await createTestImage(Sharp.format.png);
+
+    const response = await request(global.app)
+      .post('/api/posts/upload')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .attach('picture', testImage, 'test.png')
+      .field('unexpected', 'value');
+
+    const uploadPath = path.join(TEST_UPLOAD_DIR, currentUser._id);
+    const user = await UserModel.findById(currentUser._id)
+      .select({ template: 1 })
+      .lean();
+
+    expect(response.status).toBe(422);
+    expect(user!.template.sections).toEqual([]);
+    await expect(fs.readdir(uploadPath)).resolves.toEqual([]);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 422 and reject a file under an unexpected field name', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+    const testImage = await createTestImage(Sharp.format.png);
+
+    const response = await request(global.app)
+      .post('/api/posts/upload')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .attach('unexpected', testImage, 'test.png');
+
+    expect(response.status).toBe(422);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 413 and reject a multipart body over the total request limit', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+    const testImage = await createTestImage(Sharp.format.png);
+    const boundary = '----smiler-upload-limit';
+    const preamble = Buffer.alloc(POST_MAX_UPLOAD_IMAGE_SIZE + 128 * 1024, 'a');
+    const body = Buffer.concat([
+      preamble,
+      Buffer.from(
+        `\r\n--${boundary}\r\nContent-Disposition: form-data; name="picture"; filename="test.png"\r\nContent-Type: image/png\r\n\r\n`,
+      ),
+      testImage,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+
+    const response = await request(global.app)
+      .post('/api/posts/upload')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .set('Content-Type', `multipart/form-data; boundary=${boundary}`)
+      .send(body);
+
+    const user = await UserModel.findById(currentUser._id)
+      .select({ template: 1 })
+      .lean();
+
+    expect(response.status).toBe(413);
+    expect(user!.template.sections).toEqual([]);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 413 for a chunked multipart body over the total request limit', async () => {
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+    const testImage = await createTestImage(Sharp.format.png);
+    const boundary = '----smiler-chunked-limit';
+    const preamble = Buffer.alloc(POST_MAX_UPLOAD_IMAGE_SIZE + 128 * 1024, 'a');
+    const body = Buffer.concat([
+      preamble,
+      Buffer.from(
+        `\r\n--${boundary}\r\nContent-Disposition: form-data; name="picture"; filename="test.png"\r\nContent-Type: image/png\r\n\r\n`,
+      ),
+      testImage,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+
+    const server = global.app.listen(0);
+    let statusCode: number | undefined;
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const { port } = server.address() as AddressInfo;
+        const req = http.request(
+          {
+            port,
+            method: 'POST',
+            path: '/api/posts/upload',
+            headers: {
+              Cookie: sessionCookie,
+              'X-CSRF-Token': csrfToken,
+              Origin: Config.FRONT_ORIGIN_LOCAL,
+              'Content-Type': `multipart/form-data; boundary=${boundary}`,
+              'Transfer-Encoding': 'chunked',
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on('end', () => {
+              statusCode = res.statusCode;
+              resolve();
+            });
+          },
+        );
+
+        req.on('error', reject);
+        req.write(body);
+        req.end();
+      });
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+
+    const user = await UserModel.findById(currentUser._id)
+      .select({ template: 1 })
+      .lean();
+
+    expect(statusCode).toBe(413);
+    expect(user!.template.sections).toEqual([]);
 
     await cleanTestUploadDir(currentUser._id);
   });
