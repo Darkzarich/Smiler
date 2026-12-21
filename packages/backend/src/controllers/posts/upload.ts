@@ -26,6 +26,7 @@ import {
   ERRORS,
 } from '@errors';
 import { sendSuccess } from '@utils/response-utils';
+import { removeFileByPath } from '@utils/remove-file-by-path';
 import { nanoid } from 'nanoid';
 import type { ApiResponse } from '@libs/api-router';
 import type { postPictureSectionSchema } from '@validators/posts';
@@ -139,11 +140,21 @@ export async function upload(
       isFile: true,
     } as const;
 
-    await UserModel.updateOne(
-      { _id: userId },
-      { $push: { 'template.sections': newSection } },
-    );
+    try {
+      try {
+        await UserModel.updateOne(
+          { _id: userId },
+          { $push: { 'template.sections': newSection } },
+        );
+      } catch (updateError) {
+        await removeFileByPath(fileRelativePath);
 
-    sendSuccess(res, newSection);
+        throw updateError;
+      }
+
+      sendSuccess(res, newSection);
+    } catch (uploadError) {
+      next(uploadError);
+    }
   });
 }

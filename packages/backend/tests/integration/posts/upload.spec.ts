@@ -7,6 +7,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import Config from '@config/index';
 import { UserModel } from '@models/User';
+import { removeFileByPath } from '@utils/remove-file-by-path';
 import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
 import { ERRORS } from '@errors';
@@ -34,6 +35,14 @@ const RANDOM_JPG_FILENAME_REGEX =
 
 describe('POST /posts/upload', () => {
   const TEST_UPLOAD_DIR = path.join(process.cwd(), BASE_UPLOAD_FOLDER);
+
+  beforeEach(() => {
+    jest.mocked(removeFileByPath).mockClear();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   async function cleanTestUploadDir(userFolder = '') {
     return fs.rm(path.join(TEST_UPLOAD_DIR, userFolder), {
@@ -289,6 +298,40 @@ describe('POST /posts/upload', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual(section);
     expect(user!.template.sections).toEqual([section]);
+
+    await cleanTestUploadDir(currentUser._id);
+  });
+
+  it('Should return status 500 and remove the uploaded file if saving the template section fails', async () => {
+    const testImage = await createTestImage(Sharp.format.jpeg);
+
+    const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
+      global.app,
+    );
+
+    const uploadPath = path.join(TEST_UPLOAD_DIR, currentUser._id);
+    const updateOneSpy = jest
+      .spyOn(UserModel, 'updateOne')
+      .mockRejectedValueOnce(new Error('DB unavailable'));
+    jest.mocked(removeFileByPath).mockImplementationOnce(async (filePath) => {
+      await fs.unlink(path.join(process.cwd(), filePath.replace(/^\//, '')));
+    });
+
+    const response = await request(global.app)
+      .post('/api/posts/upload')
+      .set('Cookie', sessionCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .attach('picture', testImage, 'test.png');
+
+    expect(response.status).toBe(500);
+    expect(updateOneSpy).toHaveBeenCalledTimes(1);
+    expect(removeFileByPath).toHaveBeenCalledTimes(1);
+    const [removedPath] = jest.mocked(removeFileByPath).mock.calls[0];
+    expect(
+      removedPath.startsWith(`${BASE_UPLOAD_FOLDER}/${currentUser._id}/`),
+    ).toBe(true);
+    expect(path.basename(removedPath)).toMatch(RANDOM_JPG_FILENAME_REGEX);
+    await expect(fs.readdir(uploadPath)).resolves.toEqual([]);
 
     await cleanTestUploadDir(currentUser._id);
   });
