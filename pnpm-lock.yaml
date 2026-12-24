@@ -262,10 +262,10 @@ importers:
         version: 14.4.0(vue@3.5.42)
       '@vueuse/integrations':
         specifier: ^14.4.0
-        version: 14.4.0(axios@1.21.0)(focus-trap@8.2.3)(vue@3.5.42)
+        version: 14.4.0(axios@1.22.0)(focus-trap@8.2.3)(vue@3.5.42)
       axios:
-        specifier: ^1.21.0
-        version: 1.21.0
+        specifier: ^1.22.0
+        version: 1.22.0
       core-js:
         specifier: ^3.50.0
         version: 3.50.0
@@ -4656,7 +4656,7 @@ packages:
       vue: 3.5.42(typescript@5.9.3)
     dev: false
 
-  /@vueuse/integrations@14.4.0(axios@1.21.0)(focus-trap@8.2.3)(vue@3.5.42):
+  /@vueuse/integrations@14.4.0(axios@1.22.0)(focus-trap@8.2.3)(vue@3.5.42):
     resolution: {integrity: sha512-oJz9qTgczvA7L1nXQFRU7h8tQbOCoiceqvMMhT9XYMyOGTqLJ2rEa09PON+nD2t48sZUfeOmg4eaWJXV4sZb/w==}
     peerDependencies:
       async-validator: ^4
@@ -4700,7 +4700,7 @@ packages:
     dependencies:
       '@vueuse/core': 14.4.0(vue@3.5.42)
       '@vueuse/shared': 14.4.0(vue@3.5.42)
-      axios: 1.21.0
+      axios: 1.22.0
       focus-trap: 8.2.3
       vue: 3.5.42(typescript@5.9.3)
     dev: false
@@ -4906,13 +4906,12 @@ packages:
   /asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
-  /axios@1.21.0:
-    resolution: {integrity: sha512-YCzXMB53Q9PZBsh7yN7wtapit4WepwcHS2fP8QhGsBxSz5YtgYobV7GGlWlAJi+RxfU77GQTQi2DSLUma42EYA==}
+  /axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3)
       form-data: 4.0.7
       https-proxy-agent: 5.0.1
-      proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -8838,11 +8837,6 @@ packages:
     dependencies:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
-    dev: false
-
-  /proxy-from-env@2.1.0:
-    resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
-    engines: {node: '>=10'}
     dev: false
 
   /psl@1.15.0:
