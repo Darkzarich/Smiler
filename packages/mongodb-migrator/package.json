@@ -23,12 +23,12 @@
   "author": "Darkzarich",
   "license": "MIT",
   "peerDependencies": {
-    "mongodb": "~6.20.0"
+    "mongodb": "~7.9.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "eslint-plugin-security": "^4.0.1",
-    "mongodb": "~6.20.0",
+    "mongodb": "~7.9.0",
     "mongodb-memory-server": "^10.4.3",
     "oxlint": "~1.82.0",
     "oxlint-tsgolint": "^7.0.2001",
