@@ -144,7 +144,10 @@ export async function upload(
       try {
         await UserModel.updateOne(
           { _id: userId },
-          { $push: { 'template.sections': newSection } },
+          {
+            $push: { 'template.sections': newSection },
+            $set: { 'template.updatedAt': new Date() },
+          },
         );
       } catch (updateError) {
         await removeFileByPath(fileRelativePath);

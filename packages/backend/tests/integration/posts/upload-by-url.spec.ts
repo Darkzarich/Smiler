@@ -260,12 +260,19 @@ describe('POST /posts/upload/url', () => {
     await cleanTestUploadDir(currentUser._id);
   });
 
-  it('Should append the picture to the saved template', async () => {
+  it('Should append the picture to the saved template and refresh its timestamp', async () => {
     const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
       global.app,
     );
 
     fetchExternalImage.mockResolvedValue(await createTestImage());
+
+    await UserModel.updateOne(
+      { _id: currentUser._id },
+      { $set: { 'template.updatedAt': new Date('2026-09-13T10:00:00.000Z') } },
+    );
+
+    const uploadStartedAt = Date.now();
 
     const response = await request(global.app)
       .post('/api/posts/upload/url')
@@ -273,17 +280,18 @@ describe('POST /posts/upload/url', () => {
       .set('X-CSRF-Token', csrfToken)
       .send({ url: REMOTE_URL });
 
-    const user = await UserModel.findById(currentUser._id).lean();
+    const template = await request(global.app)
+      .get('/api/users/me/template')
+      .set('Cookie', sessionCookie);
 
-    expect(user!.template.sections).toEqual([
-      {
-        type: 'pic',
-        hash: response.body.hash,
-        isFile: true,
-        url: response.body.url,
-      },
-    ]);
+    expect(response.status).toBe(200);
+    expect(template.status).toBe(200);
+    expect(template.body.sections).toEqual([response.body]);
 
     await cleanTestUploadDir(currentUser._id);
+
+    expect(Date.parse(template.body.updatedAt)).toBeGreaterThanOrEqual(
+      uploadStartedAt,
+    );
   });
 });
