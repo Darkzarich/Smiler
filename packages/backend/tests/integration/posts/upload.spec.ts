@@ -267,7 +267,7 @@ describe('POST /posts/upload', () => {
     await cleanTestUploadDir(currentUser._id);
   });
 
-  it('Should return status 200 and a new section with isFile=true and add section to user template', async () => {
+  it('Should add the returned file section to the template and stamp it', async () => {
     const testImage = await createTestImage(Sharp.format.jpeg);
 
     const { sessionCookie, csrfToken, currentUser } = await signUpRequest(
@@ -275,6 +275,7 @@ describe('POST /posts/upload', () => {
     );
 
     const uploadPath = path.join(TEST_UPLOAD_DIR, currentUser._id);
+    const uploadStartedAt = Date.now();
 
     const response = await request(global.app)
       .post('/api/posts/upload')
@@ -300,6 +301,10 @@ describe('POST /posts/upload', () => {
     expect(user!.template.sections).toEqual([section]);
 
     await cleanTestUploadDir(currentUser._id);
+
+    expect(user!.template.updatedAt?.getTime()).toBeGreaterThanOrEqual(
+      uploadStartedAt,
+    );
   });
 
   it('Should return status 500 and remove the uploaded file if saving the template section fails', async () => {

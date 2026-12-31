@@ -60,7 +60,10 @@ export async function uploadByUrl(
 
   await UserModel.updateOne(
     { _id: userId },
-    { $push: { 'template.sections': newSection } },
+    {
+      $push: { 'template.sections': newSection },
+      $set: { 'template.updatedAt': new Date() },
+    },
   );
 
   sendSuccess(res, newSection);
