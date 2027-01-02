@@ -1,4 +1,5 @@
 import cors from 'cors';
+import { ForbiddenError } from '@errors';
 import { logger } from '@libs/logger';
 import Config from '@config/index';
 import { isAllowedOrigin } from '@utils/allowed-origins';
@@ -14,7 +15,7 @@ export default cors({
       callback(null, true);
     } else {
       logger.warn('cors_origin_rejected', { origin });
-      callback(new Error('Not allowed by CORS'));
+      callback(new ForbiddenError('Not allowed by CORS'));
     }
   },
 });
