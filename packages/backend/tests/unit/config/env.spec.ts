@@ -41,6 +41,7 @@ describe('env validation', () => {
         IS_PRODUCTION: true,
         LOG_LEVEL: 'info',
         LOG_FORMAT: 'json',
+        FRONT_ORIGIN_LOCAL: undefined,
       });
     },
   );
@@ -64,6 +65,22 @@ describe('env validation', () => {
     expect(() => parseEnv({ ...docsEnv, ENABLE_DOCS: 'yes' })).toThrow(
       /ENABLE_DOCS/,
     );
+  });
+
+  it('uses the local frontend port as an implicit origin only in development', () => {
+    const portEnv = {
+      ...validEnv,
+      FRONTEND_PORT: '8081',
+      SESSION_SECRET: 'a-real-secret',
+    };
+
+    expect(parseEnv(portEnv).FRONT_ORIGIN_LOCAL).toBe('http://localhost:8081');
+    expect(
+      parseEnv({ ...portEnv, NODE_ENV: 'production' }).FRONT_ORIGIN_LOCAL,
+    ).toBeUndefined();
+    expect(
+      parseEnv({ ...portEnv, NODE_ENV: 'test' }).FRONT_ORIGIN_LOCAL,
+    ).toBeUndefined();
   });
 
   it('treats a key with an empty value as unset', () => {

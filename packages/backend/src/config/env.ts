@@ -195,6 +195,7 @@ const envSchema = z
   .transform((env) => {
     const isProduction = env.NODE_ENV === 'production';
     const isJest = env.NODE_ENV === 'test';
+    const isDevelopment = env.NODE_ENV === 'development';
 
     return {
       PORT: env.BACKEND_PORT,
@@ -205,14 +206,16 @@ const envSchema = z
       NODE_ENV: env.NODE_ENV,
       IS_PRODUCTION: isProduction,
       IS_JEST: isJest,
-      ENABLE_DOCS: env.NODE_ENV === 'development' && env.ENABLE_DOCS,
+      ENABLE_DOCS: isDevelopment && env.ENABLE_DOCS,
       LOG_LEVEL: env.LOG_LEVEL ?? pickLogLevel(isProduction, isJest),
       LOG_FORMAT: env.LOG_FORMAT ?? (isProduction ? 'json' : 'pretty'),
       SESSION_SECRET: env.SESSION_SECRET ?? 'no-secret',
       TRUST_PROXY: env.TRUST_PROXY,
       FRONT_ORIGIN_LOCAL:
         env.FRONT_ORIGIN_LOCAL ??
-        `http://localhost:${env.FRONTEND_PORT ?? 8000}`,
+        (isDevelopment
+          ? `http://localhost:${env.FRONTEND_PORT ?? 8000}`
+          : undefined),
       FRONT_ORIGIN_REMOTE: env.FRONT_ORIGIN_REMOTE,
       RATE_LIMIT_ENABLED: env.RATE_LIMIT_ENABLED,
       RATE_LIMIT_AUTH_MAX: env.RATE_LIMIT_AUTH_MAX,

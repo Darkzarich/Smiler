@@ -1,5 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { engines } from '../package.json';
+import { BROWSER_ORIGIN, REMOTE_BROWSER_ORIGIN } from './utils/browser-origin';
 
 // On an unsupported Node the suite dies deep inside Jest's ESM interop with a
 // `createRequireEsmError` pointing at whichever transitive dependency happens to
@@ -33,6 +34,8 @@ export default async () => {
   });
 
   process.env.DB_URL = `${mongod.getUri()}smiler-test`;
+  process.env.FRONT_ORIGIN_LOCAL = BROWSER_ORIGIN;
+  process.env.FRONT_ORIGIN_REMOTE = REMOTE_BROWSER_ORIGIN;
 
   global.mongod = mongod;
 };

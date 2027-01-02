@@ -1,6 +1,5 @@
 import { MemoryStore } from 'express-session';
 import request from 'supertest';
-import Config from '@config/index';
 import { ERRORS } from '@errors';
 import { csrfRequest } from '@test-utils/request-auth';
 
@@ -59,9 +58,7 @@ describe('Application-level errors', () => {
       });
   });
 
-  it('Returns a JSON 403 when CORS rejects an origin in production', async () => {
-    jest.replaceProperty(Config, 'IS_PRODUCTION', true);
-
+  it('Returns a JSON 403 when CORS rejects an origin', async () => {
     await request(global.app)
       .get('/api/auth/current')
       .set('Origin', 'https://other.example')

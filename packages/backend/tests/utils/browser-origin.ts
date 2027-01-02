@@ -1,5 +1,7 @@
 import { Test } from 'supertest';
-import Config from '@config/index';
+
+export const BROWSER_ORIGIN = 'http://localhost:8080';
+export const REMOTE_BROWSER_ORIGIN = 'https://smiler.example';
 
 const testsWithoutOrigin = new WeakSet<Test>();
 
@@ -18,7 +20,7 @@ export function useBrowserOriginByDefault() {
       !this.get('Origin') &&
       !this.get('Referer')
     ) {
-      this.set('Origin', Config.FRONT_ORIGIN_LOCAL);
+      this.set('Origin', BROWSER_ORIGIN);
     }
 
     return end.apply(this, args);

@@ -5,11 +5,11 @@ import request from 'supertest';
 import Sharp from 'sharp';
 import path from 'path';
 import fs from 'fs/promises';
-import Config from '@config/index';
 import { UserModel } from '@models/User';
 import { removeFileByPath } from '@utils/remove-file-by-path';
 import { createOversizedPng } from '@test-utils/create-oversized-png';
 import { signUpRequest } from '@test-utils/request-auth';
+import { BROWSER_ORIGIN } from '@test-utils/browser-origin';
 import { ERRORS } from '@errors';
 import {
   POST_SECTIONS_MAX,
@@ -446,7 +446,7 @@ describe('POST /posts/upload', () => {
             headers: {
               Cookie: sessionCookie,
               'X-CSRF-Token': csrfToken,
-              Origin: Config.FRONT_ORIGIN_LOCAL,
+              Origin: BROWSER_ORIGIN,
               'Content-Type': `multipart/form-data; boundary=${boundary}`,
               'Transfer-Encoding': 'chunked',
             },

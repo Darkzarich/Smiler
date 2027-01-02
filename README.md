@@ -194,6 +194,10 @@ Smiler has been in development since 2019 and has been through several full-stac
 - **Nov 2026 - video sections** - Video sections play again: a YouTube link had been stored as a player page and put in a `<video>`, which only plays files, so every one showed an empty player. A post now builds the player for **YouTube, Vimeo, Twitch, Streamable, Rutube and VK Video** links when it is drawn, which mends the posts already written, and plays `.mp4`, `.webm`, `.mov` and `.ogv` files directly.
 - **Dec 2026 - ignored tags** - Accounts can ignore tags from a post's tag menu and manage them in Settings, hiding every post carrying one from all lists and direct post views for that user. The exclusion composes with search, subscriptions and pagination, while following and ignoring remain independent preferences.
 
+### 2027 — Backend hardening
+
+- **Jan 2027** — The backend defaults to production, serves JSON for application errors, and enforces a CORS allowlist in every environment. Swagger access requires an explicit development opt-in.
+
 </details>
 
 ## How to Run It
@@ -235,6 +239,7 @@ If you prefer not to use Docker, follow these steps:
 
    - Rename `.env.example` to `.env` in the root folder.
    - Set `NODE_ENV=development` in your local `.env` if it is missing. The backend defaults to production.
+   - Set `FRONT_ORIGIN_LOCAL` to the exact origin you open in the browser if it differs from the example.
    - Open the `.env` file and fill in the required values:
      - For **Local MongoDB**: Set `DB_URL` to `mongodb://localhost:27017/smiler`.
      - For **Remote MongoDB**: Set `DB_URL` to the connection string provided by your remote MongoDB service.
