@@ -15,6 +15,7 @@ RUN pnpm deploy --filter "@smiler/backend" --prod /prod/backend
 COPY /packages/backend/docker-entrypoint.sh /prod/backend/docker-entrypoint.sh
 
 FROM base AS backend
+ENV NODE_ENV=production
 COPY --from=build /prod/backend /prod/backend
 WORKDIR /prod/backend
 # For `pnpm migrate:*`: every `docker compose run` is a new container, which

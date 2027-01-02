@@ -14,12 +14,56 @@ describe('env validation', () => {
       PORT: 3000,
       IS_PRODUCTION: false,
       IS_JEST: false,
+      ENABLE_DOCS: false,
       LOG_LEVEL: 'debug',
       LOG_FORMAT: 'pretty',
       REDIS_URL: 'redis://localhost:6379',
       RATE_LIMIT_ENABLED: true,
       RATE_LIMIT_API_MAX: 100,
     });
+  });
+
+  it.each([undefined, '', '  '])(
+    'uses production defaults when NODE_ENV is %p',
+    (NODE_ENV) => {
+      expect(() => parseEnv({ ...validEnv, NODE_ENV })).toThrow(
+        /SESSION_SECRET/,
+      );
+
+      expect(
+        parseEnv({
+          ...validEnv,
+          NODE_ENV,
+          SESSION_SECRET: 'a-real-secret',
+        }),
+      ).toMatchObject({
+        NODE_ENV: 'production',
+        IS_PRODUCTION: true,
+        LOG_LEVEL: 'info',
+        LOG_FORMAT: 'json',
+      });
+    },
+  );
+
+  it('allows Swagger docs only with an explicit development opt-in', () => {
+    const docsEnv = {
+      ...validEnv,
+      ENABLE_DOCS: 'true',
+      SESSION_SECRET: 'a-real-secret',
+    };
+
+    expect(parseEnv(docsEnv)).toHaveProperty('ENABLE_DOCS', true);
+    expect(parseEnv({ ...docsEnv, NODE_ENV: 'production' })).toHaveProperty(
+      'ENABLE_DOCS',
+      false,
+    );
+    expect(parseEnv({ ...docsEnv, NODE_ENV: 'test' })).toHaveProperty(
+      'ENABLE_DOCS',
+      false,
+    );
+    expect(() => parseEnv({ ...docsEnv, ENABLE_DOCS: 'yes' })).toThrow(
+      /ENABLE_DOCS/,
+    );
   });
 
   it('treats a key with an empty value as unset', () => {
