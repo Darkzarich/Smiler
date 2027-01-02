@@ -8,6 +8,7 @@ import { logger } from '@libs/logger';
 import { getRedisClient } from '@libs/redis';
 import morganMiddleware from '@middlewares/morgan';
 import corsMiddleware from '@middlewares/cors';
+import { errorHandler } from '@middlewares/error-handler';
 import sessionMiddleware from '@middlewares/session';
 import router from '@routes/index';
 import { requestIdMiddleware } from '@middlewares/request-id';
@@ -36,10 +37,10 @@ export async function startApp() {
     }),
   );
 
-  app.use(corsMiddleware);
-
   // Add unique request id
   app.use(requestIdMiddleware());
+
+  app.use(corsMiddleware);
 
   // Parse JSON and URL-encoded data
   app.use(express.urlencoded({ extended: false }));
@@ -69,6 +70,8 @@ export async function startApp() {
       },
     }),
   );
+
+  app.use(errorHandler);
 
   if (!Config.IS_JEST) {
     server = app.listen(Config.PORT, () => {

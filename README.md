@@ -77,7 +77,7 @@ This project is built on the MEVN stack (MongoDB, Express, Vue.js, Node.js), wri
   - **Creating, Updating, and Deleting Comments**: Users can create, update, or delete comments within a specific time frame, provided no one has replied to them.
   - **Comment Rating**: Comments have a rating system that contributes to the user's overall rating.
 
-- **Swagger Documentation**: Full API documentation is available at `/api-docs/`, generated from the same schemas the server validates requests against, with the raw OpenAPI 3.1 document at `/api-docs/openapi.json`.
+- **Swagger Documentation**: Set `ENABLE_DOCS=true` in development to serve Swagger UI at `/api-docs/` and the OpenAPI 3.1 document at `/api-docs/openapi.json`. Both use the schemas the server validates requests against.
 
 ### Frontend Key Features
 
@@ -194,6 +194,10 @@ Smiler has been in development since 2019 and has been through several full-stac
 - **Nov 2026 - video sections** - Video sections play again: a YouTube link had been stored as a player page and put in a `<video>`, which only plays files, so every one showed an empty player. A post now builds the player for **YouTube, Vimeo, Twitch, Streamable, Rutube and VK Video** links when it is drawn, which mends the posts already written, and plays `.mp4`, `.webm`, `.mov` and `.ogv` files directly.
 - **Dec 2026 - ignored tags** - Accounts can ignore tags from a post's tag menu and manage them in Settings, hiding every post carrying one from all lists and direct post views for that user. The exclusion composes with search, subscriptions and pagination, while following and ignoring remain independent preferences.
 
+### 2027 — Backend hardening
+
+- **Jan 2027** — The backend defaults to production, serves JSON for application errors, and enforces a CORS allowlist in every environment. Swagger access requires an explicit development opt-in.
+
 </details>
 
 ## How to Run It
@@ -234,6 +238,8 @@ If you prefer not to use Docker, follow these steps:
 3. **Configure Environment Variables**:
 
    - Rename `.env.example` to `.env` in the root folder.
+   - Set `NODE_ENV=development` in your local `.env` if it is missing. The backend defaults to production.
+   - Set `FRONT_ORIGIN_LOCAL` to the exact origin you open in the browser if it differs from the example.
    - Open the `.env` file and fill in the required values:
      - For **Local MongoDB**: Set `DB_URL` to `mongodb://localhost:27017/smiler`.
      - For **Remote MongoDB**: Set `DB_URL` to the connection string provided by your remote MongoDB service.
@@ -291,11 +297,11 @@ If you prefer to use Docker, follow these steps:
    ```
 5. **Run the Application Images with Docker**:
 
-   - Run the images using the following commands:
+   - Set `DB_URL` and `REDIS_URL` to addresses reachable from the backend container and replace the example `SESSION_SECRET` with a generated secret. The backend image defaults to production. Set `FRONT_ORIGIN_LOCAL` or `FRONT_ORIGIN_REMOTE` to the frontend origin.
 
    ```bash
    docker run -d -p 8080:80 --name smiler-frontend <your_username>/smiler-frontend:latest
-   docker run -d -p 127.0.0.1:3000:3000 --name smiler-backend <your_username>/smiler-backend:latest
+   docker run -d --env-file .env -e NODE_ENV=production -p 127.0.0.1:3000:3000 --name smiler-backend <your_username>/smiler-backend:latest
    ```
 
    The backend is bound to the host loopback interface here so it is not exposed directly. For a remote deployment, put it behind a reverse proxy and configure `TRUST_PROXY` as described in [Running Behind a Reverse Proxy](#running-behind-a-reverse-proxy).
@@ -329,7 +335,7 @@ pnpm db:seed --reset   # deletes all users, posts, comments and votes first
 
 It writes straight to the database in `DB_URL` (the backend does not need to be running) and creates 64 users, 150 posts with text, picture and video sections, threaded comments, votes and follows. Ratings, comment and follower counts all add up the way the API would have left them, and the posts are backdated so every category - blowing, recent, today, this week - has something in it. Blowing posts are the ones from the last hour, so they drop off that page an hour after seeding.
 
-Sign in as **`demo@example.com`** / **`password`** - every seeded user has that password, and the demo account already follows a few people and tags, so the feed is not empty. Pictures and avatars are generated locally into `packages/backend/uploads/`, so seeding works offline. The script refuses to run with `NODE_ENV=production`.
+Sign in as **`demo@example.com`** / **`password`** - every seeded user has that password, and the demo account already follows a few people and tags, so the feed is not empty. Pictures and avatars are generated locally into `packages/backend/uploads/`, so seeding works offline. Set `NODE_ENV=development` in the local `.env` before seeding.
 
 ### Database Migrations
 

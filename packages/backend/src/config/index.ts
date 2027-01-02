@@ -6,7 +6,12 @@ config({ path: resolve(process.cwd(), '../../.env') });
 
 function loadConfig() {
   try {
-    return parseEnv(process.env);
+    const env = parseEnv(process.env);
+
+    // Express reads NODE_ENV itself when creating the app.
+    process.env.NODE_ENV = env.NODE_ENV;
+
+    return env;
   } catch (error) {
     if (!(error instanceof EnvValidationError)) {
       throw error;

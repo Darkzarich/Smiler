@@ -3,8 +3,10 @@ import { ERRORS } from '@errors';
 import { SESSION_COOKIE_NAME } from '@constants/index';
 import { findSessionCookie, signUpRequest } from '@test-utils/request-auth';
 import { CSRF_ERROR_CODE } from '@middlewares/csrf';
-import { withoutBrowserOrigin } from '@test-utils/browser-origin';
-import Config from '@config/index';
+import {
+  BROWSER_ORIGIN,
+  withoutBrowserOrigin,
+} from '@test-utils/browser-origin';
 
 describe('CSRF protection', () => {
   it('Returns a CSRF token and session cookie', async () => {
@@ -42,14 +44,15 @@ describe('CSRF protection', () => {
     expect(response.body.error.message).toBe(ERRORS.CSRF_INVALID);
   });
 
-  it('Rejects a valid CSRF token from a disallowed origin', async () => {
+  it('Rejects a valid CSRF token with a disallowed Referer and no Origin', async () => {
     const { sessionCookie, csrfToken } = await signUpRequest(global.app);
 
-    const response = await request(global.app)
-      .post('/api/posts')
+    const response = await withoutBrowserOrigin(
+      request(global.app).post('/api/posts'),
+    )
       .set('Cookie', sessionCookie)
       .set('X-CSRF-Token', csrfToken)
-      .set('Origin', 'https://evil.example');
+      .set('Referer', 'https://unlisted.example/post/create');
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe(CSRF_ERROR_CODE);
@@ -78,7 +81,7 @@ describe('CSRF protection', () => {
     )
       .set('Cookie', sessionCookie)
       .set('X-CSRF-Token', csrfToken)
-      .set('Referer', `${Config.FRONT_ORIGIN_LOCAL}/post/create`);
+      .set('Referer', `${BROWSER_ORIGIN}/post/create`);
 
     expect(response.status).toBe(422);
     expect(response.body.error.message).toBe(ERRORS.POST_TITLE_REQUIRED);
@@ -91,7 +94,7 @@ describe('CSRF protection', () => {
       .post('/api/posts')
       .set('Cookie', sessionCookie)
       .set('X-CSRF-Token', csrfToken)
-      .set('Origin', Config.FRONT_ORIGIN_LOCAL);
+      .set('Origin', BROWSER_ORIGIN);
 
     expect(response.status).toBe(422);
     expect(response.body.error.message).toBe(ERRORS.POST_TITLE_REQUIRED);

@@ -8,7 +8,7 @@ const router = express.Router();
 
 router.use('/api', apiRoutes);
 
-if (!Config.IS_JEST && !Config.IS_PRODUCTION) {
+if (Config.ENABLE_DOCS) {
   // Built after the routes are mounted above, which is what registers them.
   const openApiDocument = buildOpenApiDocument();
 

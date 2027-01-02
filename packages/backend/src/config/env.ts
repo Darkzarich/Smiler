@@ -23,6 +23,8 @@ const LOG_LEVELS = [
   'silent',
 ] as const;
 
+const DEFAULT_NODE_ENV = 'production';
+
 /**
  * `.env` files routinely carry keys with nothing after the `=`, and Docker
  * Compose writes an empty string for any variable it cannot resolve. Both mean
@@ -145,8 +147,9 @@ function pickLogLevel(isProduction: boolean, isJest: boolean) {
 const envSchema = z
   .object({
     NODE_ENV: fromEnv(
-      z.enum(['development', 'production', 'test']).default('development'),
+      z.enum(['development', 'production', 'test']).default(DEFAULT_NODE_ENV),
     ),
+    ENABLE_DOCS: booleanFlag(false),
 
     BACKEND_PORT: fromEnv(port().default(3000)),
     FRONTEND_PORT: fromEnv(port().optional()),
@@ -192,6 +195,7 @@ const envSchema = z
   .transform((env) => {
     const isProduction = env.NODE_ENV === 'production';
     const isJest = env.NODE_ENV === 'test';
+    const isDevelopment = env.NODE_ENV === 'development';
 
     return {
       PORT: env.BACKEND_PORT,
@@ -199,15 +203,19 @@ const envSchema = z
         env.DB_URL ??
         `mongodb://localhost:${env.DB_PORT}/${env.MONGO_INITDB_DATABASE}?authSource=admin`,
       REDIS_URL: env.REDIS_URL,
+      NODE_ENV: env.NODE_ENV,
       IS_PRODUCTION: isProduction,
       IS_JEST: isJest,
+      ENABLE_DOCS: isDevelopment && env.ENABLE_DOCS,
       LOG_LEVEL: env.LOG_LEVEL ?? pickLogLevel(isProduction, isJest),
       LOG_FORMAT: env.LOG_FORMAT ?? (isProduction ? 'json' : 'pretty'),
       SESSION_SECRET: env.SESSION_SECRET ?? 'no-secret',
       TRUST_PROXY: env.TRUST_PROXY,
       FRONT_ORIGIN_LOCAL:
         env.FRONT_ORIGIN_LOCAL ??
-        `http://localhost:${env.FRONTEND_PORT ?? 8000}`,
+        (isDevelopment
+          ? `http://localhost:${env.FRONTEND_PORT ?? 8000}`
+          : undefined),
       FRONT_ORIGIN_REMOTE: env.FRONT_ORIGIN_REMOTE,
       RATE_LIMIT_ENABLED: env.RATE_LIMIT_ENABLED,
       RATE_LIMIT_AUTH_MAX: env.RATE_LIMIT_AUTH_MAX,
@@ -263,7 +271,7 @@ function checkRelatedVariables(rawEnv: NodeJS.ProcessEnv): EnvIssue[] {
     });
   }
 
-  if (read('NODE_ENV') === 'production') {
+  if ((read('NODE_ENV') ?? DEFAULT_NODE_ENV) === 'production') {
     const secret = read('SESSION_SECRET');
 
     if (!secret || secret === 'no-secret') {

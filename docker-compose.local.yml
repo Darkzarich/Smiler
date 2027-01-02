@@ -9,5 +9,6 @@ services:
       - ${BACKEND_HOST_PORT}:${BACKEND_PORT}
     environment:
       NODE_ENV: development
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
       BACKEND_PORT: ${BACKEND_PORT}
       BACKEND_HOST_PORT: ${BACKEND_HOST_PORT}
